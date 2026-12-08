@@ -28,9 +28,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
       - name: Install Android SDK
-        run: sdkmanager 'platform-tools' 'platforms;android-35' 'build-tools;35.0.0'
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"' 'platform-tools' 'platforms;android-35' 'build-tools;35.0.0'
       - name: Set up Godot
         run: |
           set -euo pipefail
@@ -67,12 +66,20 @@ jobs:
           python3 tools/prepare_android.py
           godot --headless --editor --import --quit
           XDG_DATA_HOME="$(mktemp -d)" godot --headless --script res://tools/smoke_test.gd
-      - name: Build Android test APK
+      - name: Build unsigned Android APK for validation
         if: inputs.publish != true
         run: |
+          set -euo pipefail
           mkdir -p dist
-          godot --headless --export-debug Android dist/check.apk
-          test -s dist/check.apk
+          sed -i 's/^package\/signed=true$/package\/signed=false/' export_presets.cfg
+          godot --headless --export-release Android dist/MeiAnymen-unsigned.apk
+          test -s dist/MeiAnymen-unsigned.apk
+      - uses: actions/upload-artifact@v4
+        if: inputs.publish != true
+        with:
+          name: MeiAnymen-unsigned
+          path: dist/MeiAnymen-unsigned.apk
+          if-no-files-found: error
       - name: Build and verify signed APK
         if: inputs.publish == true && github.ref == 'refs/heads/main'
         env:
