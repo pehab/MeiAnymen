@@ -1,3 +1,18 @@
 # MeiAnymen und die Kraftkugeln
 
-Ein 2D-Rätselabenteuer für Android.
+Kindgerechtes 2D-Rätselabenteuer. Im Werkhof trifft Anymen Seilfunke, sammelt den Haftfaden ein, zieht Öffnungshebel, schwingt über Dächer und bringt der Werkstatt drei Sicherungen.
+
+## Spielen
+
+Auf Android im Querformat mit den beiden Pfeilen laufen. Der runde Knopf rechts setzt den Haftfaden ein, wenn der passende Ring aufleuchtet. Am PC funktionieren Pfeiltasten oder A/D sowie Leertaste oder E. Die letzten sicheren Landepunkte werden lokal gespeichert.
+
+## Android-Build
+
+Godot 4.5.1, JDK 17 und Android-SDK 35. Godots Android-Exportvorlagen installieren, die SDK-Pfade in den Editoreinstellungen setzen und `python3 tools/prepare_android.py` ausführen. Die Android-Vorlage übernimmt den Installer für Updates. GitHub Actions importiert das Projekt, spielt den Werkhof als Logiktest durch und kompiliert eine Test-APK.
+
+### Release und Updates
+
+- Die Paket-ID ist `de.pehab.meianymen`. Für jede neue Version den Namen in `project.godot` und `export_presets.cfg` aktualisieren und `version/code` erhöhen.
+- Signierte Releases verwenden dauerhaft den Schlüssel, dessen Zertifikat in `android_plugin/certificate.sha256` festgehalten ist. Der private Schlüssel gehört in eine geschützte Sicherung. Das Repository enthält nur den öffentlichen Fingerabdruck.
+- Das GitHub-Actions-Secret `MEIANYMEN_SIGNING` erwartet JSON mit `keystore` (der PKCS12-Datei als Base64) und `password`. Alias ist `meianymen`. Zum Veröffentlichen **Actions → Android → Run workflow → publish** auf `main` wählen. Der Workflow überprüft die Signatur vor der Veröffentlichung als `v<Version>` mit dem Asset `MeiAnymen.apk`.
+- In der Android-App im Pausenmenü **Nach Update suchen** drücken. Die APK wird direkt von GitHub geladen. Android verlangt die Installationsbestätigung und gegebenenfalls einmalig die Erlaubnis für Installationen aus MeiAnymen. Die Paket-ID und das Signaturzertifikat bleiben gleich, damit der Spielstand beim Update erhalten bleibt.

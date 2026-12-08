@@ -1,0 +1,126 @@
+name: Android
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Sign and publish this version to GitHub Releases
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      GODOT_VERSION: 4.5.1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Install Android SDK
+        run: sdkmanager 'platform-tools' 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Set up Godot
+        run: |
+          set -euo pipefail
+          release="${GODOT_VERSION}-stable"
+          base="https://github.com/godotengine/godot-builds/releases/download/$release"
+          editor="Godot_v${release}_linux.x86_64"
+          templates="Godot_v${release}_export_templates.tpz"
+          cd "$RUNNER_TEMP"
+          curl -fsSLo "$editor.zip" "$base/$editor.zip"
+          curl -fsSLo "$templates" "$base/$templates"
+          curl -fsSLo SHA512-SUMS.txt "$base/SHA512-SUMS.txt"
+          awk -v editor="$editor.zip" -v templates="$templates" '
+            $2 == editor || $2 == templates || $2 == "*"editor || $2 == "*"templates {print; count++}
+            END {if (count != 2) exit 1}
+          ' SHA512-SUMS.txt > godot-checksums
+          sha512sum -c godot-checksums
+          unzip -q "$editor.zip"
+          mkdir -p "$RUNNER_TEMP/bin"
+          mv "$editor" "$RUNNER_TEMP/bin/godot"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+          template_dir="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          mkdir -p "$template_dir" "$HOME/.config/godot"
+          unzip -joq "$templates" templates/android_source.zip -d "$template_dir"
+          cat > "$HOME/.config/godot/editor_settings-4.5.tres" <<SETTINGS
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          SETTINGS
+      - name: Import and test Werkhof
+        run: |
+          set -euo pipefail
+          python3 tools/prepare_android.py
+          godot --headless --editor --import --quit
+          XDG_DATA_HOME="$(mktemp -d)" godot --headless --script res://tools/smoke_test.gd
+      - name: Build Android test APK
+        if: inputs.publish != true
+        run: |
+          mkdir -p dist
+          godot --headless --export-debug Android dist/check.apk
+          test -s dist/check.apk
+      - name: Build and verify signed APK
+        if: inputs.publish == true && github.ref == 'refs/heads/main'
+        env:
+          MEIANYMEN_SIGNING: ${{ secrets.MEIANYMEN_SIGNING }}
+        run: |
+          set -euo pipefail
+          umask 077
+          if [[ -z "$MEIANYMEN_SIGNING" ]]; then
+            echo "::error::Set the MEIANYMEN_SIGNING Actions secret before publishing."
+            exit 1
+          fi
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$RUNNER_TEMP/mei-anymen.p12"
+          export GODOT_ANDROID_KEYSTORE_RELEASE_USER=meianymen
+          trap 'rm -f "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH"' EXIT
+          jq -er .keystore <<< "$MEIANYMEN_SIGNING" | base64 --decode > "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH"
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="$(jq -er .password <<< "$MEIANYMEN_SIGNING")"
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD
+          echo "::add-mask::$GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD"
+          unset MEIANYMEN_SIGNING
+          mkdir -p dist
+          godot --headless --export-release Android dist/MeiAnymen.apk
+          tools/verify_apk.sh dist/MeiAnymen.apk
+      - uses: actions/upload-artifact@v4
+        if: inputs.publish == true && github.ref == 'refs/heads/main'
+        with:
+          name: MeiAnymen-signed
+          path: dist/MeiAnymen.apk
+          if-no-files-found: error
+
+  publish:
+    if: inputs.publish == true && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: MeiAnymen-signed
+          path: dist
+      - name: Publish new release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version="$(sed -n 's/^config\/version="\([^"]*\)"/\1/p' project.godot)"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          tag="v$version"
+          gh release create "$tag" dist/MeiAnymen.apk \
+            --target "$GITHUB_SHA" --title "MeiAnymen $version" --generate-notes --fail-on-no-commits
