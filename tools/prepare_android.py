@@ -34,7 +34,7 @@ ET.SubElement(application, "meta-data", {
     f"{{{ANDROID}}}value": "com.godot.game.MeiAnymenUpdater",
 })
 provider = ET.SubElement(application, "provider", {
-    f"{{{ANDROID}}}name": "androidx.core.content.FileProvider",
+    f"{{{ANDROID}}}name": "com.godot.game.MeiAnymenUpdater$UpdateProvider",
     f"{{{ANDROID}}}authorities": "${applicationId}.updates",
     f"{{{ANDROID}}}exported": "false",
     f"{{{ANDROID}}}grantUriPermissions": "true",

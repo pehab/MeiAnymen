@@ -20,6 +20,8 @@ import java.util.Arrays;
 public final class MeiAnymenUpdater extends GodotPlugin {
     private static final String APK_NAME = "mei-anymen-update.apk";
 
+    public static final class UpdateProvider extends FileProvider {}
+
     public MeiAnymenUpdater(Godot godot) {
         super(godot);
     }
