@@ -4,7 +4,7 @@ Kindgerechtes 2D-Rätselabenteuer. Im Werkhof trifft Anymen Seilfunke, sammelt d
 
 ## Spielen
 
-Auf Android im Querformat mit den beiden Pfeilen laufen. Kraftkugeln schalten Fähigkeiten frei. Unten rechts die gewünschte Kraft antippen (Tastatur 1 bis 6 für Faden, Titan, Frost, Volt, Schatten und Aero), dann mit dem runden Aktionsknopf einsetzen. Nur die hell hinterlegte Kraft mit dem Pfeil ist aktiv. Die Auswahl bleibt bis zum Wechsel gespeichert. Am PC funktionieren Pfeiltasten oder A/D sowie Leertaste oder E. Die letzten sicheren Landepunkte werden lokal gespeichert.
+Auf Android im Querformat mit den beiden Pfeilen laufen. Kraftkugeln schalten Fähigkeiten frei. Unten rechts die gewünschte Kraft antippen (Tastatur 1 bis 7 für Faden, Titan, Frost, Volt, Schatten, Aero und Aqua), dann mit dem runden Aktionsknopf einsetzen. Nur die hell hinterlegte Kraft mit dem Pfeil ist aktiv. Die Auswahl bleibt bis zum Wechsel gespeichert. Am PC funktionieren Pfeiltasten oder A/D sowie Leertaste oder E. Die letzten sicheren Landepunkte werden lokal gespeichert.
 
 ## Android-Build
 
@@ -19,7 +19,7 @@ Godot 4.5.1, JDK 17 und Android-SDK 35. Godots Android-Exportvorlagen installier
 
 ## 0.2.0 · Titan und die Maschinenhalle
 
-Nach der Werkstatt geht es mit den verbleibenden Herzen in die Halle. Die Aktionstaste bedient dort Ringe und verschiebt Kisten. Die Pfeile an den Kisten zeigen die Schieberichtung. Bei einem Fehler am Schaltpult kann man die Folge kostenlos wiederholen. Wer abstürzt oder unter die Presse gerät, verliert ein Herz. Nach dem letzten Herz beginnt ein neuer Versuch im Werkhof. Der beste erreichte Abschnitt bleibt auf dem Gerät gespeichert.
+Nach der Werkstatt geht es mit den verbleibenden Herzen in die Halle. Die Aktionstaste bedient dort Ringe und verschiebt Kisten. Die Pfeile an den Kisten zeigen die Schieberichtung. Bei einem Fehler am Schaltpult kann man die Folge kostenlos wiederholen. Wer abstürzt oder unter die Presse gerät, verliert ein Herz. Nach dem letzten Herz beginnt ein neuer Versuch am Anfang der aktuellen Welt. Der beste erreichte Abschnitt bleibt auf dem Gerät gespeichert.
 
 ## 0.3.0 · Das Kraftwerk
 
@@ -50,3 +50,11 @@ Für den Wolkenlauf gibt es Gold bis 24 Sekunden, Silber bis 31 und Bronze bis 4
 Nach dem Wolkenlauf öffnet „Zu den schwebenden Gärten“ fünf ruhige Etappen. Mit den Pfeilen zu einer Station laufen, eine Kraft wählen und die Aktionstaste drücken. Bei den Becken mit dem Haftfaden erst die Quelle und dann das Ziel auswählen. Derselbe Ring hebt die Auswahl wieder auf. Goldene Marken zeigen die gewünschten Wasserstände und Zeigerrichtungen. Frost hält einzelne Räder oder Spiegel fest und löst sie wieder. Bei den Spiegeln zeigt der Lichtstrahl die Wirkung jeder Drehung.
 
 Sobald die Blume blüht, nach rechts ins nächste Bild laufen. Die Gärten haben kein Zeitlimit. Fehler kosten kein Herz. „Ab Kontrollpunkt“ setzt das aktuelle Rätsel zurück. Spielstände aus 0.6.0 behalten ihre Rennzeiten und können direkt nach dem Wolkenlauf fortgesetzt werden.
+
+## 0.8.0 · Weltkarte und versunkene Stadt
+
+Im Pausenmenü „Weltkarte“ öffnen. Mit den Pfeilen laufen oder eine Station antippen. Die Aktionstaste startet eine freigeschaltete Welt mit drei Herzen und den bis dahin bekannten Kräften. Bei einem laufenden Versuch noch einmal bestätigen. Mit der Pausentaste zur bisherigen Partie zurückkehren. Die Karte behält Freischaltungen und Bestzeiten, es gibt einen aktiven Spielstand.
+
+Nach den Gärten geht es direkt in die Stadt. Aqua wie jede Kraft von Hand auswählen. Die Aktionstaste wechselt in der Tauchschule und in den Korallengängen zwischen zwei Schwimmhöhen. Ohne Aqua bleiben unter Wasser zwölf Sekunden Luft. Im Pumpwerk vor dem Betreten des Wassers auf die Blitze achten. In der Rettungsstation reichen die Ladungen für drei Geräte. Titan kann die Auswahl links zurücksetzen.
+
+Vor der Flutwelle beginnt die Zeit mit dem ersten Schritt. Der grüne Balken zeigt den Weg zum Boot, der blaue die Welle. Gold gibt es bis 24 Sekunden, Silber bis 30 und Bronze für jede spätere Rettung. Die Bestzeit bleibt gespeichert.

@@ -1,6 +1,6 @@
 # MeiAnymen und die Kraftkugeln
 
-Kinder sollen Gefahren erkennen, einen Plan ausprobieren und aus jedem Versuch etwas mitnehmen. Neue Mechaniken zuerst in Ruhe üben. Fehler beim Knobeln bleiben korrigierbar. Abstürze und gefährliche Maschinen kosten je ein Herz. Nach dem letzten Herz beginnt das Abenteuer im Werkhof, der persönliche Rekord bleibt. Bei längeren Abenteuern später abgeschlossene Welten erhalten.
+Kinder sollen Gefahren erkennen, einen Plan ausprobieren und aus jedem Versuch etwas mitnehmen. Neue Mechaniken zuerst in Ruhe üben. Fehler beim Knobeln bleiben korrigierbar. Abstürze und gefährliche Maschinen kosten je ein Herz. Nach dem letzten Herz beginnt die aktuelle Welt von vorn. Freigeschaltete Welten und persönliche Rekorde bleiben erhalten.
 
 ## 0.2.0 · Werkhof und Maschinenhalle
 
@@ -27,3 +27,23 @@ Das zweite Speedlevel folgt auf den Laborwächter. In 45 Sekunden geht es mit we
 Nach dem Luftschiff wieder in Ruhe rätseln. Wasser über Schleusen verteilen, Windräder ausrichten und Licht mit Spiegeln zu den Pflanzen lenken. Die sechs vorhandenen Kräfte kombinieren. Die Hinweise sollen auch ohne Lesen verständlich sein.
 
 Die Quellterrassen führen das Umfüllen ein. Im Windhain werden einzelne Windräder eingefroren. Am Sonnenspiegel folgen die Kinder dem Strahl. Am Mondbrunnen teilen sie acht Einheiten Wasser mit drei Becken in zwei gleiche Mengen. In der Blütenkrone verbinden sie die Spiegel mit dem Wind- und Eisprinzip.
+
+## 0.8.0 · Die versunkene Stadt und Weltkarte
+
+Aqua ermöglicht Schwimmen, Tauchen, Atmen und Wassersteuerung. Die Kinder nutzen Auftrieb, stoppen Strömungen mit Frost, sichern das Pumpwerk und retten die Bewohner. Drei Ladungen für vier Maschinen erfordern Vorausplanung. Die Flutwelle bildet das Finale. Acht Stationen auf der begehbaren Karte erlauben die Wiederholung freigeschalteter Abschnitte.
+
+## 0.9.0 · Der Tempel der Zeit
+
+Chronos hält einzelne Objekte an und spult ihre Bewegung zurück. Fallende Plattformen im richtigen Moment stoppen, Brücken wiederherstellen, Pendel koordinieren und Türen offen halten. Spätere Rätsel zeigen erst mehrere Schritte nach einer Entscheidung, ob die gewählte Lösung funktioniert. Ein Neustart des Rätsels bleibt möglich.
+
+## 0.9.1 · Sterne und Geheimnisse
+
+Ein Stern für den Abschluss, zwei für den Abschluss ohne Lebensverlust, drei bei zusätzlichem Geheimnisfund. Ergebnisse pro Level auf der Weltkarte anzeigen und gezielte Wiederholungen ermöglichen.
+
+## 1.0.0 · Die Festung des Kraftdiebs
+
+Anymen verliert alle acht Kräfte und holt sie sich in acht Prüfungen zurück. Die Reihenfolge ist teilweise frei. Geheimgänge und Extraleben belohnen Erkundung. Ein mehrstufiger Endgegner verlangt alle Fähigkeiten, anschließend folgt das letzte große Speedlevel.
+
+## 1.1.0 · Level-Editor
+
+Die Kinder bauen eigene Rätsel füreinander. Start, Ziel, Kraftkugeln, Schalter und Hindernisse platzieren und die Strecke direkt ausprobieren.
