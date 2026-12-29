@@ -22,6 +22,8 @@ Fünf Etappen mit Schatten und Aero. Ein verstecktes Herz, zwei Wege über den K
 
 Das zweite Speedlevel folgt auf den Laborwächter. In 45 Sekunden geht es mit wechselndem Wind zum Luftschiff. Die Kinder wählen am Wolkensee zwischen einer Eisbrücke und dem beweglichen Haken. Der Generator öffnet ein kurzes Zeitfenster für den Phasenwechsel. Beide Rennen haben getrennte Bestzeiten.
 
-## Ausblick · Die schwebenden Gärten
+## 0.7.0 · Die schwebenden Gärten
 
 Nach dem Luftschiff wieder in Ruhe rätseln. Wasser über Schleusen verteilen, Windräder ausrichten und Licht mit Spiegeln zu den Pflanzen lenken. Die sechs vorhandenen Kräfte kombinieren. Die Hinweise sollen auch ohne Lesen verständlich sein.
+
+Die Quellterrassen führen das Umfüllen ein. Im Windhain werden einzelne Windräder eingefroren. Am Sonnenspiegel folgen die Kinder dem Strahl. Am Mondbrunnen teilen sie acht Einheiten Wasser mit drei Becken in zwei gleiche Mengen. In der Blütenkrone verbinden sie die Spiegel mit dem Wind- und Eisprinzip.

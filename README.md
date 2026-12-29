@@ -44,3 +44,9 @@ Die Universal-APK enthält komprimierte Godot-Bibliotheken für armeabi-v7a und 
 Nach dem Labor führt „Weiter über die Wolken“ zum Luftschiff. Die Zeit läuft ab dem ersten Schritt nach rechts. Grüne Pfeile zeigen Rückenwind, rote Pfeile Gegenwind. Der kleine Balken zeigt, wie lange die Windrichtung noch gilt. Wer den beweglichen Haken bei Rot benutzt, verliert ein Herz. Die Eisbrücke ist die sichere Alternative. Ein abgelaufener Generator lässt sich erneut aufladen.
 
 Für den Wolkenlauf gibt es Gold bis 24 Sekunden, Silber bis 31 und Bronze bis 45. Die Bestzeiten beider Rennen bleiben getrennt gespeichert. Wer den Wächter in 0.5.0 bereits besiegt hat, kann direkt vom Abschlussbildschirm aus weiterlaufen.
+
+## 0.7.0 · Die schwebenden Gärten
+
+Nach dem Wolkenlauf öffnet „Zu den schwebenden Gärten“ fünf ruhige Etappen. Mit den Pfeilen zu einer Station laufen, eine Kraft wählen und die Aktionstaste drücken. Bei den Becken mit dem Haftfaden erst die Quelle und dann das Ziel auswählen. Derselbe Ring hebt die Auswahl wieder auf. Goldene Marken zeigen die gewünschten Wasserstände und Zeigerrichtungen. Frost hält einzelne Räder oder Spiegel fest und löst sie wieder. Bei den Spiegeln zeigt der Lichtstrahl die Wirkung jeder Drehung.
+
+Sobald die Blume blüht, nach rechts ins nächste Bild laufen. Die Gärten haben kein Zeitlimit. Fehler kosten kein Herz. „Ab Kontrollpunkt“ setzt das aktuelle Rätsel zurück. Spielstände aus 0.6.0 behalten ihre Rennzeiten und können direkt nach dem Wolkenlauf fortgesetzt werden.
