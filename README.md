@@ -8,7 +8,7 @@ Auf Android im Querformat mit den beiden Pfeilen laufen. Kraftkugeln schalten F�
 
 ## Android-Build
 
-Godot 4.5.1, JDK 17 und Android-SDK 35. Godots Android-Exportvorlagen installieren, die SDK-Pfade in den Editoreinstellungen setzen und `python3 tools/prepare_android.py` ausführen. Die Android-Vorlage übernimmt den Installer für Updates. GitHub Actions importiert das Projekt, spielt alle drei Kapitel als Logiktest durch und kompiliert eine Test-APK.
+Godot 4.5.1, JDK 17 und Android-SDK 35. Godots Android-Exportvorlagen installieren, die SDK-Pfade in den Editoreinstellungen setzen und `python3 tools/prepare_android.py` ausführen. Die Android-Vorlage übernimmt den Installer für Updates. GitHub Actions importiert das Projekt, spielt alle vier Kapitel als Logiktest durch und kompiliert eine Test-APK.
 
 ### Release und Updates
 
@@ -24,5 +24,11 @@ Nach der Werkstatt geht es mit den verbleibenden Herzen in die Halle. Die Aktion
 ## 0.3.0 · Das Kraftwerk
 
 Nach der Maschinenhalle warten Frost und Volt. Wer 0.2.1 schon geschafft hat, beginnt mit den verbliebenen Herzen am Kühlbecken. Die obere Lampenreihe zeigt das Ziel, die untere den aktuellen Zustand. Leuchtende Leitungen zeigen vor dem Drücken, welche Lampen sich ändern. Eine falsche Schaltung kostet kein Herz. Die nächste Etappe beginnt am Kontrollpunkt, innerhalb der Etappe lassen sich die Rätsel über das Pausenmenü zurücksetzen.
+
+## 0.4.0 · Die Flucht
+
+Nach dem Kraftwerk startet die Uhr mit dem ersten Schritt nach rechts. Der grüne Balken zeigt die Strecke, der gelbe die verbleibende Zeit. Am Abzweig fährt Volt eine sichere Brücke aus. Der Haftfaden führt bei Grün schneller ans Ziel. Ein Start bei Rot, ein Treffer, ein Absturz oder abgelaufene Zeit kosten je ein Herz. Wenn das letzte Tor zufällt, kann Volt es am Schalter erneut öffnen.
+
+Gold gibt es bis 27 Sekunden, Silber bis 34 und Bronze bis 45. Das Pausenmenü hält die Uhr an. Nach dem Zieleinlauf lässt sich die Flucht mit den übrigen Herzen wiederholen. Die persönliche Bestzeit bleibt bei einem Neustart des Abenteuers erhalten. Abgeschlossene Spielstände aus 0.3.0 beginnen direkt vor der Flucht.
 
 [Weitere Entwicklung und Speedlevel](ROADMAP.md)

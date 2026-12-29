@@ -156,8 +156,24 @@ func _run() -> void:
 		_walk_to(game, 4850 + 174*i)
 		game._use_power()
 	_expect(game.plant.lights[1] == 5, "Final pattern matched")
-	_walk_to(game, 5820)
-	_expect(game.done and game.paused, "Plant completes adventure")
+	for i in 150:
+		game._step(1.0/60,1)
+		if game.in_escape:
+			break
+	_expect(game.in_escape and not game.done and game.lives == 1, "Plant opens speed level")
+	for i in 120:
+		game._step(1.0/60,0)
+	_expect(game.escape_run.elapsed == 0, "Clock waits until first movement")
+	await process_frame
+	await process_frame
+	_race(game,false)
+	_expect(game.done and game.paused and game.EscapeRun.medal(game.last_time) == "Silber", "Bridge finish")
+	var safe_time: float = game.last_time
+	game._enter_escape()
+	_race(game,true)
+	_expect(game.done and game.last_time < safe_time and game.EscapeRun.medal(game.last_time) == "Gold", "Shortcut earns gold")
+	_expect(game.record_time == game.last_time, "Record improves")
+	_expect(game.EscapeRun.medal(45) == "Bronze" and game.EscapeRun.medal(45.1) == "", "Deadline")
 	await process_frame
 
 	var saved := ConfigFile.new()
@@ -166,13 +182,69 @@ func _run() -> void:
 	_expect(saved.get_value("werkhof", "done", false), "Chapter completion is saved")
 
 	var updates: Node = game.updates
-	updates._accept_release({"tag_name": "v0.3.0"})
+	updates._accept_release({"tag_name": "v0.4.0"})
 	_expect(updates.state == "idle", "Current release is not offered")
-	updates._accept_release({"tag_name": "v0.4.0-nightly"})
+	updates._accept_release({"tag_name": "v0.5.0-nightly"})
 	_expect(updates.state == "idle", "Non-release tags are rejected")
-	updates._accept_release({"tag_name": "v0.3.1", "assets": [{"name": "MeiAnymen.apk", "size": 123}]})
+	updates._accept_release({"tag_name": "v0.4.1", "assets": [{"name": "MeiAnymen.apk", "size": 123}]})
 	_expect(updates.state == "available", "A newer release with the APK is offered")
+	game._enter_escape()
+	game.lives = 5
+	_walk_to(game, 800)
+	game._show_menu()
+	var before: float = game.escape_run.elapsed
+	game._step(2,1)
+	_expect(game.escape_run.elapsed == before, "Pause freezes timer")
+	game._close_menu()
+	game._select_power(game.Power.TITAN)
+	game._use_power()
+	for i in 240:
+		game._step(1.0/60,1)
+		if game.lives < 5: break
+	_expect(game.lives == 4 and game.player.x == 150, "Falling load costs one heart")
+	game.recovery = 0
+	game.escape_run.elapsed = 45
+	game._step(1.0/60,0)
+	_expect(game.lives == 3 and game.escape_run.elapsed == 0, "Timeout resets race")
+	game.recovery = 0
+	game.player.x = 3170
+	game.escape_run.elapsed = 3
+	game.escape_run.broken = true
+	game.escape_run.ice = true
+	game._select_power(game.Power.THREAD)
+	game._use_power()
+	_expect(game.lives == 2, "Red hook costs one heart")
+	game.recovery = 0
+	game.player.x = 4710
+	game.escape_run.elapsed = 16
+	game.escape_run.broken = true
+	game.escape_run.ice = true
+	game.escape_run.safe = true
+	for i in 80:
+		game._step(1.0/60,0)
+	_expect(game.lives == 1, "Bridge collapses under idle player")
+	game.recovery = 0
+	game.player.x = 6160
+	game.escape_run.elapsed = 20
+	game.escape_run.broken = true
+	game.escape_run.ice = true
+	game.escape_run.safe = true
+	game._select_power(game.Power.VOLT)
+	game._use_power()
+	for frame in 240:
+		game._step(1.0/60,0)
+	_walk_to(game,6850)
+	_expect(game.player.x == 6850 and game.escape_run.door == 0, "Door closes")
+	_back_to(game,6160)
+	game._use_power()
+	_walk_to(game,7100)
+	_expect(game.escape_run.passed and game.lives == 1, "Late player can return and reopen")
+	game.escape_run.elapsed = 45
+	game._step(1.0/60,0)
+	_expect(game.lives == 0 and game.paused and not game.done, "Final heart ends the adventure")
 	game._restart()
+	game._load_game()
+	_expect(game.record_time > 0 and not game.in_escape, "Best time survives restart")
 	_walk_to(game, 560)
 	_back_to(game, 65)
 	_expect(game.lives == 4, "Hidden workshop heart")
@@ -187,7 +259,12 @@ func _run() -> void:
 	game._load_game()
 	_expect(game.lives == 0, "No free continue after relaunch")
 	game._restart()
-	_expect(game.best == 15 and game.lives == 3 and game.checkpoint == 0 and not game.in_hall and game.secrets == 0, "Only record survives")
+	_expect(game.best == 16 and game.lives == 3 and game.checkpoint == 0 and not game.in_hall and game.secrets == 0, "Only record survives")
+	saved.erase_section_key("run", "escape")
+	saved.erase_section("escape")
+	saved.save(game.SAVE_PATH)
+	game._load_game()
+	_expect(game.in_escape and not game.done and game.plant.volt, "0.3.0 completion starts escape")
 	saved.erase_section_key("run", "plant")
 	saved.erase_section_key("run", "volt")
 	saved.erase_section_key("run", "frost")
@@ -230,3 +307,27 @@ func _expect(condition: bool, label: String) -> void:
 	if not condition:
 		failures += 1
 		push_error(label)
+
+func _race(game: Node, shortcut: bool) -> void:
+	_walk_to(game, 760)
+	game._select_power(game.Power.TITAN)
+	game._use_power()
+	_walk_to(game, 1630)
+	for i in 140:
+		if game.escape_run.drop >= 2.25: break
+		game._step(1.0/60,0)
+	_walk_to(game, 2200)
+	game._select_power(game.Power.FROST)
+	game._use_power()
+	_walk_to(game, 3150)
+	game._select_power(game.Power.THREAD if shortcut else game.Power.VOLT)
+	for i in 100:
+		if not shortcut or game.escape_run.green(): break
+		game._step(1.0/60,0)
+	game._use_power()
+	_walk_to(game, 5000)
+	_walk_to(game, 6160)
+	game._select_power(game.Power.VOLT)
+	game._use_power()
+	_walk_to(game, 7800)
+	print("Shortcut ", shortcut, " time ", game.last_time, " x ", game.player.x)

@@ -12,7 +12,7 @@ Fünf Etappen mit Frost und Volt. Zwei Schalttafeln verlangen, die Wirkung auf b
 
 ## 0.4.0 · Die Flucht
 
-Nach vier bis sechs ruhigen Rätseln folgt ein kurzes Speedlevel als Weltfinale. Einstürzende Stege, Hindernisse und schließende Tore in wiederholbarer Reihenfolge. Erst reagieren, dann Kräfte wechseln und zwischen sicherem Umweg und riskanter Abkürzung wählen. Persönliche Bestzeiten sowie Bronze, Silber und Gold. Kein Zeitdruck in normalen Denkrätseln.
+Nach dem Kraftwerk folgt ein 45-Sekunden-Speedlevel als Weltfinale. Einstürzende Stege, Hindernisse und schließende Tore in wiederholbarer Reihenfolge. Erst reagieren, dann Kräfte wechseln und zwischen sicherem Umweg und riskanter Abkürzung wählen. Persönliche Bestzeiten sowie Bronze, Silber und Gold. Kein Zeitdruck in normalen Denkrätseln.
 
 ## 0.5.0 · Fabrik und geheimes Labor
 

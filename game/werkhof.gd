@@ -67,6 +67,11 @@ var hall := preload("res://game/hall.gd").new()
 var sound := preload("res://game/effects.gd").new()
 var in_hall := false
 var in_plant := false
+const EscapeRun = preload("res://game/escape.gd")
+var in_escape := false
+var escape_run := EscapeRun.new()
+var record_time := 0.0
+var last_time := 0.0
 var plant := preload("res://game/plant.gd").new()
 var lives := 3
 var best := 0
@@ -210,7 +215,20 @@ func _physics_process(delta: float) -> void:
 	_step(delta, signf(direction))
 
 
+func _enter_escape() -> void:
+	in_escape = true
+	done = false
+	checkpoint = 4
+	touches.clear()
+	mouse_direction = 0
+	_respawn()
+	_save_game()
+	_close_menu()
+
+
 func _camera_target() -> float:
+	if in_escape:
+		return clampf(player.x - 380.0, 0.0, 6920.0)
 	if in_plant:
 		return clampf(player.x - 555.0, 0.0, 4770.0)
 	return clampf(player.x - 420.0, 0.0, 3830.0 if in_hall else 3400.0)
@@ -236,6 +254,8 @@ func _step(delta: float, direction: float) -> void:
 		player.y += 690.0 * delta
 		if player.y > 770.0:
 			_respawn()
+	elif in_escape:
+		escape_run.step(self, delta, direction)
 	elif in_plant:
 		plant.step(self, delta, direction)
 	elif in_hall:
@@ -322,7 +342,7 @@ func _find_target() -> int:
 
 
 func _select_power(power: Power) -> void:
-	if paused or falling or swing_progress >= 0 or recovery > 0 or not has_thread:
+	if paused or falling or swing_progress >= 0 or recovery > 0 or not has_thread or (in_escape and escape_run.flight >= 0):
 		return
 	if power == Power.TITAN and not (in_hall and hall.strong):
 		return
@@ -342,6 +362,8 @@ func _select_power(power: Power) -> void:
 func _active_target() -> int:
 	if falling or done or recovery > 0:
 		return -1
+	if in_escape:
+		return escape_run.target(self)
 	if in_plant:
 		return plant.target(self)
 	if in_hall:
@@ -355,6 +377,9 @@ func _use_power() -> void:
 	if _active_target() < 0:
 		if in_hall and not in_plant and hall.target(player.x, active_power != Power.TITAN) >= 0:
 			wrong_power = 1.2
+		return
+	if in_escape:
+		escape_run.use_power(self)
 		return
 	if in_plant:
 		plant.use_power(self)
@@ -430,7 +455,15 @@ func _lose_life() -> void:
 func _respawn() -> void:
 	if falling or (in_hall and not in_plant and player.x > 4350):
 		recovery = 0.65
-	if in_plant:
+	if in_escape:
+		escape_run = EscapeRun.new()
+		player = Vector2(escape_run.FINISH if done else 150, GROUND)
+		if done:
+			escape_run.elapsed = last_time
+			escape_run.passed = true
+		else:
+			recovery = 0.45
+	elif in_plant:
 		plant.restore(checkpoint)
 		player = Vector2(plant.STOPS[checkpoint], GROUND)
 	else:
@@ -448,6 +481,9 @@ func _respawn() -> void:
 func _save_game() -> void:
 	var config := ConfigFile.new()
 	best = maxi(best, _score())
+	config.set_value("run", "escape", in_escape)
+	config.set_value("escape", "record", record_time)
+	config.set_value("escape", "last", last_time)
 	config.set_value("run", "plant", in_plant)
 	config.set_value("run", "frost", plant.frost)
 	config.set_value("run", "volt", plant.volt)
@@ -470,6 +506,13 @@ func _load_game() -> void:
 	done = bool(config.get_value("werkhof", "done", false))
 	in_hall = bool(config.get_value("run", "hall", false))
 	in_plant = bool(config.get_value("run", "plant", false))
+	record_time = float(config.get_value("escape", "record", 0.0))
+	last_time = float(config.get_value("escape", "last", 0.0))
+	in_escape = in_plant and bool(config.get_value("run", "escape", false))
+	if done and in_plant and not in_escape:
+		done = false
+		in_escape = true
+		checkpoint = 4
 	if done and in_hall and not in_plant:
 		in_plant = true
 		done = false
@@ -512,7 +555,9 @@ func _restore_checkpoint() -> void:
 
 
 func _score() -> int:
-	return 15 if done else (10 if in_plant else (5 if in_hall else 0)) + checkpoint
+	if in_escape:
+		return 16 if done else 15
+	return (10 if in_plant else (5 if in_hall else 0)) + checkpoint
 
 
 func _refresh_hud() -> void:
@@ -521,6 +566,15 @@ func _refresh_hud() -> void:
 	action.text = "◎" if in_plant else "»" if in_hall and marked in [0,1] else ("«" if in_hall and marked == 2 else "◎")
 	orb_label.text = ["", "Aktiv · Haftfaden", "Aktiv · Titankraft", "Aktiv · Frost", "Aktiv · Volt"][active_power]
 	orb_label.modulate = Art.GOLD if active_power == Power.TITAN else Color.WHITE
+	if in_escape:
+		location.text = "DIE FLUCHT     ·     %.1f s" % maxf(0, EscapeRun.LIMIT - escape_run.elapsed)
+		if record_time > 0:
+			location.text += "     ·     Bestzeit %.2f s" % record_time
+		if marked == 2 and not escape_run.green():
+			action.text = "!"
+			action.modulate = Color("#c11c17")
+		caption.text = escape_run.hint(player.x)
+		return
 	if has_thread and active_power == Power.NONE:
 		caption.text = "Tippe unten auf eine Kraft, um sie zu aktivieren."
 		return
@@ -567,8 +621,18 @@ func _show_menu(finished: bool = false) -> void:
 	title.add_theme_font_size_override("font_size", 34)
 	panel_body.add_child(title)
 	var summary := Label.new()
-	summary.text = "Etappen  %d / 15     ·     Rekord  %d / 15     ·     Geheimnisse  %d / 2" % [_score(), best, (secrets & 1) + (secrets >> 1)]
+	summary.text = "Etappen  %d / 16     ·     Rekord  %d / 16     ·     Geheimnisse  %d / 2" % [_score(), best, (secrets & 1) + (secrets >> 1)]
+	if finished and in_escape:
+		var badge := Control.new()
+		badge.custom_minimum_size = Vector2(0,62)
+		badge.draw.connect(EscapeRun.draw_medal.bind(badge,last_time))
+		panel_body.add_child(badge)
+		summary.text += "\n%s  ·  %.2f s     ·     Bestzeit %.2f s" % [EscapeRun.medal(last_time), last_time, record_time]
+	elif in_escape and lives > 0:
+		summary.text += "\nGold bis 27 s   ·   Silber bis 34 s   ·   Bronze bis 45 s"
 	if lives == 0:
+		if in_escape and not escape_run.reason.is_empty():
+			summary.text += "\n" + escape_run.reason
 		summary.text += "\nAlle Herzen verbraucht. Neuer Versuch im Werkhof!"
 	elif not finished:
 		summary.text += "\nVersion " + str(ProjectSettings.get_setting("application/config/version"))
@@ -577,7 +641,10 @@ func _show_menu(finished: bool = false) -> void:
 	panel_body.add_child(summary)
 	if not finished and lives > 0:
 		_menu_button("Weiterspielen", _close_menu)
-		_menu_button("Ab Kontrollpunkt", _retry)
+		if not in_escape:
+			_menu_button("Ab Kontrollpunkt", _retry)
+	if finished and in_escape:
+		_menu_button("Flucht noch einmal", _enter_escape)
 	_menu_button("Abenteuer neu starten", _restart)
 	if OS.get_name() == "Android":
 		updates.attach_controls(panel_body, _menu_button)
@@ -610,6 +677,8 @@ func _restart() -> void:
 	checkpoint = 0
 	in_hall = false
 	in_plant = false
+	in_escape = false
+	escape_run = EscapeRun.new()
 	plant = preload("res://game/plant.gd").new()
 	hall.strong = false
 	active_power = Power.NONE
@@ -626,7 +695,9 @@ func _restart() -> void:
 
 
 func _draw() -> void:
-	if in_plant:
+	if in_escape:
+		escape_run.draw(self)
+	elif in_plant:
 		draw_set_transform(Vector2(-camera_x, 0))
 		plant.draw(self)
 	elif in_hall:
@@ -645,9 +716,10 @@ func _draw() -> void:
 				Art.orb(self, FUSES[index] + Vector2(0, sin(clock * 4.0 + index) * 6), clock, Art.GOLD)
 	if _secret_visible():
 		_heart(Vector2(62, 450 + 6*sin(clock*4)), Art.GOLD)
-	if swing_progress >= 0.0 or thread_flash > 0.0:
+	var swinging := swing_progress >= 0.0 or (in_escape and escape_run.flight >= 0)
+	if swinging or thread_flash > 0.0:
 		Art.thread(self, player - Vector2(-12, 72), thread_anchor)
-	Art.hero(self, player, clock, false, moving, facing, active_power == Power.THREAD, swing_progress >= 0)
+	Art.hero(self, player, clock, false, moving, facing, active_power == Power.THREAD, swinging)
 	if effect_time > 0.0:
 		Art.spark(self, effect_position, 1.0 - effect_time / 0.65)
 	draw_set_transform(Vector2.ZERO)
