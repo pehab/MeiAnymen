@@ -21,10 +21,10 @@ var passed := false
 var reason := ""
 
 
-static func medal(seconds: float) -> String:
+static func medal(seconds: float, gold: float = GOLD, silver: float = SILVER) -> String:
 	if seconds <= 0 or seconds > LIMIT:
 		return ""
-	return "Gold" if seconds <= GOLD else ("Silber" if seconds <= SILVER else "Bronze")
+	return "Gold" if seconds <= gold else ("Silber" if seconds <= silver else "Bronze")
 
 
 func green() -> bool:
@@ -222,8 +222,8 @@ func _sign(c, x: float, y: float, label: String, color: Color) -> void:
 	c.draw_rect(Rect2(x-60,y-31,120,48),Art.INK)
 	c.draw_string(ThemeDB.fallback_font,Vector2(x-58,y+4),label,HORIZONTAL_ALIGNMENT_CENTER,116,29,color)
 
-static func draw_medal(badge: Control, seconds: float) -> void:
-	var color := Color("#ffd059") if seconds <= GOLD else (Color("#c4ddf0") if seconds <= SILVER else Color("#dc9061"))
+static func draw_medal(badge: Control, seconds: float, gold: float = GOLD, silver: float = SILVER) -> void:
+	var color := Color("#ffd059") if seconds <= gold else (Color("#c4ddf0") if seconds <= silver else Color("#dc9061"))
 	var center := Vector2(badge.size.x*0.5, 37)
 	for side in [-1,1]:
 		badge.draw_line(center, center + Vector2(17*side,-32),Color("#499bc9"),13)

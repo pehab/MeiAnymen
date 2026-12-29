@@ -182,11 +182,11 @@ func _run() -> void:
 	_expect(saved.get_value("werkhof", "done", false), "Chapter completion is saved")
 
 	var updates: Node = game.updates
-	updates._accept_release({"tag_name": "v0.5.0"})
+	updates._accept_release({"tag_name": "v0.6.0"})
 	_expect(updates.state == "idle", "Current release is not offered")
-	updates._accept_release({"tag_name": "v0.6.0-nightly"})
+	updates._accept_release({"tag_name": "v0.7.0-nightly"})
 	_expect(updates.state == "idle", "Non-release tags are rejected")
-	updates._accept_release({"tag_name": "v0.5.1", "assets": [{"name": "MeiAnymen.apk", "size": 123}]})
+	updates._accept_release({"tag_name": "v0.6.1", "assets": [{"name": "MeiAnymen.apk", "size": 123}]})
 	_expect(updates.state == "available", "A newer release with the APK is offered")
 	game._enter_escape()
 	game.lives = 5
@@ -354,8 +354,68 @@ func _run() -> void:
 	_expect(game.done and game.paused and game.best == 21,"Guardian solved")
 	game._load_game()
 	_expect(game.in_factory and game.done and game.best == 21,"Factory completion persists")
+	var old_record: float = game.record_time
+	game._enter_sky()
+	for i in 90:
+		game._step(1.0/60,0)
+	_expect(game.skyway.elapsed == 0,"Clock starts only on movement")
+	await process_frame
+	await process_frame
+	_sky_route(game,false)
+	_expect(game.done and game.paused and game.sky_best > 0, "Ice route reaches the airship")
+	_expect(game.EscapeRun.medal(game.sky_last,game.Skyway.GOLD,game.Skyway.SILVER) == "Silber","Ice test earns silver")
+	var ice_time: float = game.sky_last
+	game._enter_sky()
+	_sky_route(game,true)
+	_expect(game.done and game.sky_last < ice_time and game.sky_best == game.sky_last,"Hook gives a faster finish")
+	_expect(game.EscapeRun.medal(game.sky_last,game.Skyway.GOLD,game.Skyway.SILVER) == "Gold","Shortcut test earns gold")
+	game._load_game()
+	_expect(game.done and game.in_sky and game.sky_best > 0 and game.record_time == old_record,"Independent records survive reload")
+	game._enter_sky()
+	game.lives = 3
+	_walk_to(game,650)
+	game._show_menu()
+	var frozen_time: float = game.skyway.elapsed
+	game._step(5,1)
+	_expect(game.skyway.elapsed == frozen_time,"Sky clock pauses")
+	game._close_menu()
+	game.skyway.wall = true
+	game.player.x = 1330
+	game.skyway.elapsed = 3
+	game._select_power(game.Power.AERO)
+	game._use_power()
+	_expect(game.player.x < 1330 and game.lives == 3,"Headwind pushes back without damage")
+	game.skyway.smashed = true
+	game.skyway.floor_x = 4550
+	game.player.x = 5650
+	game._select_power(game.Power.VOLT)
+	game._use_power()
+	_walk_to(game,6300)
+	for frame in 180:
+		game._step(1.0/60,0)
+	game._select_power(game.Power.SHADOW)
+	game._use_power()
+	_expect(not game.skyway.field,"Expired generator locks barrier")
+	_back_to(game,5650)
+	game._select_power(game.Power.VOLT)
+	game._use_power()
+	_walk_to(game,6300)
+	game._select_power(game.Power.SHADOW)
+	game._use_power()
+	_expect(game.skyway.field,"Recharge opens another chance")
+	game.skyway.elapsed = 45
+	game._step(1.0/60,1)
+	_expect(game.lives == 2 and game.player.x == 150 and game.skyway.elapsed == 0,"Timeout loses one heart")
+	game.recovery = 0
+	game.player.x = 2910
+	game.skyway.elapsed = 8
+	game._select_power(game.Power.THREAD)
+	_expect(not game.skyway.in_reach(),"Hook out of reach")
+	game._use_power()
+	_expect(game.lives == 1 and game.skyway.elapsed == 0,"Missed shortcut resets run")
 	game._restart()
-	_expect(not game.in_factory and not game.factory.aero and game.best == 21,"New runs reset abilities")
+	_expect(not game.in_sky and game.sky_best > 0,"New adventure keeps sky record")
+	_expect(not game.in_factory and not game.factory.aero and game.best == 22,"New runs reset abilities")
 	game.sound.stop()
 	await create_timer(0.35).timeout
 	print("Adventure test failures: ", failures)
@@ -411,3 +471,37 @@ func _race(game: Node, shortcut: bool) -> void:
 	game._use_power()
 	_walk_to(game, 7800)
 	print("Shortcut ", shortcut, " time ", game.last_time, " x ", game.player.x)
+
+func _sky_route(game: Node, shortcut: bool) -> void:
+	_walk_to(game,650)
+	game._select_power(game.Power.SHADOW)
+	game._use_power()
+	_walk_to(game,1340)
+	game._select_power(game.Power.AERO)
+	for i in 100:
+		if game.skyway.tailwind(): break
+		game._step(1.0/60,0)
+	game._use_power()
+	_walk_to(game,2890)
+	game._select_power(game.Power.THREAD if shortcut else game.Power.FROST)
+	for i in 130:
+		if not shortcut or game.skyway.in_reach(): break
+		game._step(1.0/60,0)
+	game._use_power()
+	_walk_to(game,5000)
+	game._select_power(game.Power.TITAN)
+	game._use_power()
+	_walk_to(game,5620)
+	game._select_power(game.Power.VOLT)
+	game._use_power()
+	_walk_to(game,6370)
+	game._select_power(game.Power.SHADOW)
+	game._use_power()
+	_walk_to(game,7240)
+	game._select_power(game.Power.AERO)
+	for i in 100:
+		if game.skyway.tailwind(): break
+		game._step(1.0/60,0)
+	game._use_power()
+	_walk_to(game,8660)
+	print("Sky shortcut ",shortcut," time ",game.sky_last," x ",game.player.x)

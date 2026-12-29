@@ -17,3 +17,11 @@ Nach dem Kraftwerk folgt ein 45-Sekunden-Speedlevel als Weltfinale. Einstürzend
 ## 0.5.0 · Fabrik und geheimes Labor
 
 Fünf Etappen mit Schatten und Aero. Ein verstecktes Herz, zwei Wege über den Kanal, miteinander verbundene Windräder und ein Sortierrätsel mit Laborproben führen zum Wächter. Seine drei Runden verlangen die richtige Reihenfolge und Leserichtung.
+
+## 0.6.0 · Über den Wolken
+
+Das zweite Speedlevel folgt auf den Laborwächter. In 45 Sekunden geht es mit wechselndem Wind zum Luftschiff. Die Kinder wählen am Wolkensee zwischen einer Eisbrücke und dem beweglichen Haken. Der Generator öffnet ein kurzes Zeitfenster für den Phasenwechsel. Beide Rennen haben getrennte Bestzeiten.
+
+## Ausblick · Die schwebenden Gärten
+
+Nach dem Luftschiff wieder in Ruhe rätseln. Wasser über Schleusen verteilen, Windräder ausrichten und Licht mit Spiegeln zu den Pflanzen lenken. Die sechs vorhandenen Kräfte kombinieren. Die Hinweise sollen auch ohne Lesen verständlich sein.
