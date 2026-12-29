@@ -182,11 +182,11 @@ func _run() -> void:
 	_expect(saved.get_value("werkhof", "done", false), "Chapter completion is saved")
 
 	var updates: Node = game.updates
-	updates._accept_release({"tag_name": "v0.6.0"})
+	updates._accept_release({"tag_name": "v0.7.0"})
 	_expect(updates.state == "idle", "Current release is not offered")
-	updates._accept_release({"tag_name": "v0.7.0-nightly"})
+	updates._accept_release({"tag_name": "v0.8.0-nightly"})
 	_expect(updates.state == "idle", "Non-release tags are rejected")
-	updates._accept_release({"tag_name": "v0.6.1", "assets": [{"name": "MeiAnymen.apk", "size": 123}]})
+	updates._accept_release({"tag_name": "v0.7.1", "assets": [{"name": "MeiAnymen.apk", "size": 123}]})
 	_expect(updates.state == "available", "A newer release with the APK is offered")
 	game._enter_escape()
 	game.lives = 5
@@ -371,6 +371,16 @@ func _run() -> void:
 	_expect(game.EscapeRun.medal(game.sky_last,game.Skyway.GOLD,game.Skyway.SILVER) == "Gold","Shortcut test earns gold")
 	game._load_game()
 	_expect(game.done and game.in_sky and game.sky_best > 0 and game.record_time == old_record,"Independent records survive reload")
+	var previous := ConfigFile.new()
+	previous.load(game.SAVE_PATH)
+	previous.erase_section_key("run","gardens")
+	previous.erase_section_key("run","bloom")
+	previous.save(game.SAVE_PATH)
+	game._load_game()
+	_expect(game.in_sky and game.done and not game.in_gardens, "0.6.0 save keeps medal screen")
+	await _garden_test(game)
+	previous.save(game.SAVE_PATH)
+	game._load_game()
 	game._enter_sky()
 	game.lives = 3
 	_walk_to(game,650)
@@ -505,3 +515,81 @@ func _sky_route(game: Node, shortcut: bool) -> void:
 	game._use_power()
 	_walk_to(game,8660)
 	print("Sky shortcut ",shortcut," time ",game.sky_last," x ",game.player.x)
+
+func _garden_action(game: Node, x: int, power: int) -> void:
+	if game.player.x < x:
+		_walk_to(game,x)
+	else:
+		_back_to(game,x)
+	game._select_power(power)
+	game._use_power()
+
+
+func _next_garden(game: Node, stage: int) -> void:
+	_expect(game.gardens.solved, "Flower opened in garden %d" % stage)
+	for i in 300:
+		if game.checkpoint != stage or game.done: break
+		game._step(1.0/60,1)
+
+
+func _garden_test(game: Node) -> void:
+	var hearts: int = game.lives
+	var best: float = game.sky_best
+	var k = game.Power
+	game._enter_gardens()
+	await process_frame
+	await process_frame
+	_garden_action(game,335,k.VOLT)
+	_expect(game.gardens.source == -1, "Wrong power does not pour")
+	for x in [335,605,605,875]:
+		_garden_action(game,x,k.THREAD)
+	_expect(game.gardens.water == [2,2,2],"Spring shared equally")
+	await process_frame
+	await process_frame
+	_next_garden(game,0)
+	await process_frame
+	await process_frame
+	_garden_action(game,335,k.AERO)
+	_garden_action(game,335,k.FROST)
+	_garden_action(game,605,k.AERO)
+	_garden_action(game,875,k.FROST)
+	_garden_action(game,605,k.AERO)
+	game._load_game()
+	_expect(game.checkpoint==1 and game.gardens.solved and game.factory.aero, "Wind garden and Aero saved")
+	await process_frame
+	_next_garden(game,1)
+	await process_frame
+	await process_frame
+	_garden_action(game,170,k.VOLT)
+	_garden_action(game,335,k.TITAN)
+	_garden_action(game,335,k.THREAD)
+	_garden_action(game,875,k.THREAD)
+	_garden_action(game,875,k.TITAN)
+	await process_frame
+	_next_garden(game,2)
+	await process_frame
+	await process_frame
+	for i in [0,1,1,2,2,0,1,2,0,1,1,2,2,0]:
+		_garden_action(game,335+270*i,k.THREAD)
+		var water: Array = game.gardens.water
+		_expect(water[0]+water[1]+water[2]==8,"Water conserved")
+	_expect(game.gardens.water == [4,4,0],"Moon well balanced")
+	_next_garden(game,3)
+	await process_frame
+	await process_frame
+	_garden_action(game,170,k.VOLT)
+	_garden_action(game,335,k.TITAN)
+	_walk_to(game,800)
+	_expect(game.player.x == 555,"Shadow barrier blocks access")
+	_garden_action(game,530,k.SHADOW)
+	_garden_action(game,875,k.FROST)
+	_garden_action(game,875,k.TITAN)
+	_expect(not game.gardens.solved,"One mirror still wrong")
+	_garden_action(game,335,k.AERO)
+	await process_frame
+	_next_garden(game,4)
+	_expect(game.done and game.paused and game.best==27 and game.lives==hearts, "All five gardens cleared")
+	game._load_game()
+	_expect(game.in_gardens and game.done and game.sky_best==best,"Garden finish and sky record persist")
+	game._restart()
+	_expect(not game.in_gardens and game.best==27,"Restart retains garden record")
