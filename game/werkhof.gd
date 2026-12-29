@@ -35,8 +35,8 @@ var clock := 0.0
 var moving := false
 var falling := false
 var met_hero := false
-enum Power { NONE, THREAD, TITAN, FROST, VOLT }
-const POWER_KEYS := [Vector2(942, 632), Vector2(1062, 632), Vector2(702, 632), Vector2(822, 632)]
+enum Power { NONE, THREAD, TITAN, FROST, VOLT, SHADOW, AERO }
+const POWER_KEYS := [Vector2(942, 632), Vector2(1062, 632), Vector2(702, 632), Vector2(822, 632), Vector2(462, 632), Vector2(582, 632)]
 var active_power := Power.NONE
 var wrong_power := 0.0
 var has_thread := false
@@ -69,6 +69,9 @@ var in_hall := false
 var in_plant := false
 const EscapeRun = preload("res://game/escape.gd")
 var in_escape := false
+const Factory = preload("res://game/factory.gd")
+var in_factory := false
+var factory := Factory.new()
 var escape_run := EscapeRun.new()
 var record_time := 0.0
 var last_time := 0.0
@@ -155,6 +158,10 @@ func _input(event: InputEvent) -> void:
 			_select_power(Power.FROST)
 		elif event.keycode == KEY_4:
 			_select_power(Power.VOLT)
+		elif event.keycode == KEY_5:
+			_select_power(Power.SHADOW)
+		elif event.keycode == KEY_6:
+			_select_power(Power.AERO)
 		elif event.keycode == KEY_ESCAPE:
 			_show_menu()
 	elif event is InputEventScreenTouch:
@@ -182,7 +189,7 @@ func _notification(what: int) -> void:
 func _handle_press(point: Vector2, index: int) -> void:
 	for i in POWER_KEYS.size():
 		if point.distance_to(POWER_KEYS[i]) <= 57:
-			_select_power([Power.THREAD, Power.TITAN, Power.FROST, Power.VOLT][i])
+			_select_power([Power.THREAD, Power.TITAN, Power.FROST, Power.VOLT, Power.SHADOW, Power.AERO][i])
 			return
 	if point.distance_to(Vector2(1195, 632)) <= 67:
 		_use_power()
@@ -215,6 +222,16 @@ func _physics_process(delta: float) -> void:
 	_step(delta, signf(direction))
 
 
+func _enter_factory() -> void:
+	in_factory = true
+	in_escape = false
+	done = false
+	checkpoint = 0
+	_respawn()
+	_save_game()
+	_close_menu()
+
+
 func _enter_escape() -> void:
 	in_escape = true
 	done = false
@@ -227,6 +244,12 @@ func _enter_escape() -> void:
 
 
 func _camera_target() -> float:
+	if in_factory:
+		if checkpoint == 2 and factory.dials != factory.DIAL_GOAL:
+			return clampf(player.x-530,2470,2850)
+		if checkpoint == 3 and factory.samples != factory.SORTED:
+			return clampf(player.x-530,3890,4240)
+		return clampf(player.x-530,0,5840)
 	if in_escape:
 		return clampf(player.x - 380.0, 0.0, 6920.0)
 	if in_plant:
@@ -254,6 +277,8 @@ func _step(delta: float, direction: float) -> void:
 		player.y += 690.0 * delta
 		if player.y > 770.0:
 			_respawn()
+	elif in_factory:
+		factory.step(self,delta,direction)
 	elif in_escape:
 		escape_run.step(self, delta, direction)
 	elif in_plant:
@@ -342,13 +367,17 @@ func _find_target() -> int:
 
 
 func _select_power(power: Power) -> void:
-	if paused or falling or swing_progress >= 0 or recovery > 0 or not has_thread or (in_escape and escape_run.flight >= 0):
+	if paused or falling or swing_progress >= 0 or recovery > 0 or not has_thread or (in_escape and escape_run.flight >= 0) or (in_factory and factory.glide >= 0):
 		return
 	if power == Power.TITAN and not (in_hall and hall.strong):
 		return
 	if power == Power.FROST and not (in_plant and plant.frost):
 		return
 	if power == Power.VOLT and not (in_plant and plant.volt):
+		return
+	if power == Power.SHADOW and not (in_factory and factory.shade):
+		return
+	if power == Power.AERO and not (in_factory and factory.aero):
 		return
 	active_power = power
 	thread_flash = 0
@@ -362,6 +391,8 @@ func _select_power(power: Power) -> void:
 func _active_target() -> int:
 	if falling or done or recovery > 0:
 		return -1
+	if in_factory:
+		return factory.target(self)
 	if in_escape:
 		return escape_run.target(self)
 	if in_plant:
@@ -377,6 +408,9 @@ func _use_power() -> void:
 	if _active_target() < 0:
 		if in_hall and not in_plant and hall.target(player.x, active_power != Power.TITAN) >= 0:
 			wrong_power = 1.2
+		return
+	if in_factory:
+		factory.use_power(self)
 		return
 	if in_escape:
 		escape_run.use_power(self)
@@ -455,7 +489,10 @@ func _lose_life() -> void:
 func _respawn() -> void:
 	if falling or (in_hall and not in_plant and player.x > 4350):
 		recovery = 0.65
-	if in_escape:
+	if in_factory:
+		factory.restore(checkpoint,done)
+		player = Vector2(6830 if done else factory.STOPS[checkpoint],GROUND)
+	elif in_escape:
 		escape_run = EscapeRun.new()
 		player = Vector2(escape_run.FINISH if done else 150, GROUND)
 		if done:
@@ -481,6 +518,9 @@ func _respawn() -> void:
 func _save_game() -> void:
 	var config := ConfigFile.new()
 	best = maxi(best, _score())
+	config.set_value("run", "factory", in_factory)
+	config.set_value("run", "shade", factory.shade)
+	config.set_value("run", "aero", factory.aero)
 	config.set_value("run", "escape", in_escape)
 	config.set_value("escape", "record", record_time)
 	config.set_value("escape", "last", last_time)
@@ -509,7 +549,11 @@ func _load_game() -> void:
 	record_time = float(config.get_value("escape", "record", 0.0))
 	last_time = float(config.get_value("escape", "last", 0.0))
 	in_escape = in_plant and bool(config.get_value("run", "escape", false))
-	if done and in_plant and not in_escape:
+	in_factory = in_plant and bool(config.get_value("run","factory",false))
+	factory = Factory.new()
+	factory.shade = in_factory and (checkpoint >= 1 or bool(config.get_value("run","shade",false)))
+	factory.aero = in_factory and (checkpoint >= 2 or bool(config.get_value("run","aero",false)))
+	if done and in_plant and not in_escape and not in_factory:
 		done = false
 		in_escape = true
 		checkpoint = 4
@@ -523,8 +567,8 @@ func _load_game() -> void:
 		in_hall = true
 		done = false
 		checkpoint = 0
-	lives = clampi(int(config.get_value("run", "lives", 3)), 0, 5)
-	secrets = int(config.get_value("run", "secrets", 0)) & 3
+	lives = clampi(int(config.get_value("run", "lives", 3)), 0, 6)
+	secrets = int(config.get_value("run", "secrets", 0)) & 7
 	hall.strong = in_hall and (in_plant or checkpoint >= 1 or bool(config.get_value("run", "titan", false)))
 	active_power = Power.NONE
 	match config.get_value("run", "power", 0):
@@ -540,6 +584,12 @@ func _load_game() -> void:
 		Power.VOLT:
 			if plant.volt:
 				active_power = Power.VOLT
+		Power.SHADOW:
+			if factory.shade:
+				active_power = Power.SHADOW
+		Power.AERO:
+			if factory.aero:
+				active_power = Power.AERO
 	best = maxi(_score(), int(config.get_value("run", "best", 0)))
 	_restore_checkpoint()
 
@@ -555,6 +605,8 @@ func _restore_checkpoint() -> void:
 
 
 func _score() -> int:
+	if in_factory:
+		return 21 if done else 16+checkpoint
 	if in_escape:
 		return 16 if done else 15
 	return (10 if in_plant else (5 if in_hall else 0)) + checkpoint
@@ -564,8 +616,12 @@ func _refresh_hud() -> void:
 	location.text = "FUNKELSTADT  /  " + ("KRAFTWERK" if in_plant else ("MASCHINENHALLE" if in_hall else "WERKHOF"))
 	action.modulate = Color.WHITE if marked >= 0 else Color(1, 1, 1, 0.6)
 	action.text = "◎" if in_plant else "»" if in_hall and marked in [0,1] else ("«" if in_hall and marked == 2 else "◎")
-	orb_label.text = ["", "Aktiv · Haftfaden", "Aktiv · Titankraft", "Aktiv · Frost", "Aktiv · Volt"][active_power]
+	orb_label.text = ["", "Aktiv · Haftfaden", "Aktiv · Titankraft", "Aktiv · Frost", "Aktiv · Volt", "Aktiv · Schatten", "Aktiv · Aero"][active_power]
 	orb_label.modulate = Art.GOLD if active_power == Power.TITAN else Color.WHITE
+	if in_factory:
+		location.text = "FUNKELSTADT  /  " + ("GEHEIMES LABOR" if checkpoint >= 3 else "FABRIK")
+		caption.text = factory.hint(player.x)
+		return
 	if in_escape:
 		location.text = "DIE FLUCHT     ·     %.1f s" % maxf(0, EscapeRun.LIMIT - escape_run.elapsed)
 		if record_time > 0:
@@ -608,7 +664,7 @@ func _show_menu(finished: bool = false) -> void:
 	touches.clear()
 	mouse_direction = 0
 	panel = PanelContainer.new()
-	panel.position = Vector2(364, 90)
+	panel.position = Vector2(364, 40 if finished and in_escape else 90)
 	panel.size = Vector2(552, 340)
 	panel.add_theme_stylebox_override("panel", _style(Color("#17283f"), Color("#70e1c4"), 32))
 	ui.add_child(panel)
@@ -617,11 +673,13 @@ func _show_menu(finished: bool = false) -> void:
 	panel.add_child(panel_body)
 	var title := Label.new()
 	title.text = "Funkelstadt gerettet!" if finished else ("Abenteuer beendet" if lives == 0 else "MeiAnymen")
+	if finished and in_escape:
+		title.text = "Flucht geschafft!"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 34)
 	panel_body.add_child(title)
 	var summary := Label.new()
-	summary.text = "Etappen  %d / 16     ·     Rekord  %d / 16     ·     Geheimnisse  %d / 2" % [_score(), best, (secrets & 1) + (secrets >> 1)]
+	summary.text = "Etappen  %d / 21     ·     Rekord  %d / 21     ·     Geheimnisse  %d / 3" % [_score(), best, (secrets & 1) + ((secrets >> 1) & 1) + (secrets >> 2)]
 	if finished and in_escape:
 		var badge := Control.new()
 		badge.custom_minimum_size = Vector2(0,62)
@@ -644,6 +702,7 @@ func _show_menu(finished: bool = false) -> void:
 		if not in_escape:
 			_menu_button("Ab Kontrollpunkt", _retry)
 	if finished and in_escape:
+		_menu_button("Weiter zur Fabrik", _enter_factory)
 		_menu_button("Flucht noch einmal", _enter_escape)
 	_menu_button("Abenteuer neu starten", _restart)
 	if OS.get_name() == "Android":
@@ -678,6 +737,8 @@ func _restart() -> void:
 	in_hall = false
 	in_plant = false
 	in_escape = false
+	in_factory = false
+	factory = Factory.new()
 	escape_run = EscapeRun.new()
 	plant = preload("res://game/plant.gd").new()
 	hall.strong = false
@@ -695,7 +756,10 @@ func _restart() -> void:
 
 
 func _draw() -> void:
-	if in_escape:
+	if in_factory:
+		draw_set_transform(Vector2(-camera_x,0))
+		factory.draw(self)
+	elif in_escape:
 		escape_run.draw(self)
 	elif in_plant:
 		draw_set_transform(Vector2(-camera_x, 0))
@@ -723,6 +787,9 @@ func _draw() -> void:
 	if effect_time > 0.0:
 		Art.spark(self, effect_position, 1.0 - effect_time / 0.65)
 	draw_set_transform(Vector2.ZERO)
+	if in_factory and factory.glide >= 0:
+		for i in 3:
+			draw_line(player-Vector2(camera_x+28,20+i*15),player-Vector2(camera_x+75+i*12,20+i*15),Factory.AIR,4)
 	Art.controls(self, marked >= 0)
 	if has_thread:
 		_draw_power(POWER_KEYS[0], Power.THREAD, Art.MINT)
@@ -734,6 +801,10 @@ func _draw() -> void:
 	if in_plant and plant.volt:
 		_draw_power(POWER_KEYS[3], Power.VOLT, plant.VOLT)
 
+	if in_factory and factory.shade:
+		_draw_power(POWER_KEYS[4],Power.SHADOW,Factory.SHADE)
+	if in_factory and factory.aero:
+		_draw_power(POWER_KEYS[5],Power.AERO,Factory.AIR)
 	for i in maxi(3, lives):
 		_heart(Vector2(1115 - i*44, 53), Color("#ff667b") if i < lives else Art.SLATE)
 	if recovery > 0:
@@ -748,13 +819,13 @@ func _heart(p: Vector2, color: Color) -> void:
 		Art._poly(self, [p + Vector2(-15,1)*size, p + Vector2(15,1)*size, p + Vector2(0,17)*size], fill)
 	draw_circle(p + Vector2(-8,-7), 3, Color.WHITE)
 
-func _draw_power(center: Vector2, power: Power, color: Color) -> void:
-	var chosen := active_power == power
+func _draw_power(center: Vector2, power: Power, color: Color, clue: bool = false) -> void:
+	var chosen := clue or active_power == power
 	var ink := Art.INK if chosen else color
 	draw_circle(center, 53, Art.INK)
 	draw_circle(center, 49, Color.WHITE if chosen else color.darkened(0.35))
 	draw_circle(center, 46, color if chosen else Art.SLATE)
-	if chosen:
+	if chosen and not clue:
 		Art._poly(self, [center + Vector2(-10,-68), center + Vector2(10,-68), center + Vector2(0,-55)], Color.WHITE)
 	if power == Power.THREAD:
 		draw_arc(center + Vector2(6,-14), 13, 0, TAU, 30, ink, 5, true)
@@ -765,11 +836,19 @@ func _draw_power(center: Vector2, power: Power, color: Color) -> void:
 			var ray := Vector2.from_angle(i*TAU/6)
 			draw_line(hub, hub+ray*20, ink, 4)
 			draw_circle(hub+ray*16, 3.5, ink)
+	elif power == Power.SHADOW:
+		for i in 3:
+			draw_line(center+Vector2(-13+i*13,-30),center+Vector2(-13+i*13,5),ink,6)
+	elif power == Power.AERO:
+		for i in 3:
+			var p := center + Vector2(13-8*abs(i-1),-26+i*14)
+			draw_line(Vector2(center.x-21,p.y),p,ink,4)
+			draw_arc(p-Vector2(0,5),5,-PI/2,PI/2,12,ink,4)
 	elif power == Power.VOLT:
 		plant._bolt(self,center-Vector2(0,12),ink)
 	else:
 		for side in [-1,1]:
 			draw_line(center + Vector2(side*16,-21), center + Vector2(side*16,1), ink, 9)
 		draw_line(center + Vector2(-25,-10), center + Vector2(25,-10), ink, 6)
-	var label: String = ["", "Faden", "Titan", "Frost", "Volt"][power]
+	var label: String = ["", "Faden", "Titan", "Frost", "Volt", "Schatten", "Aero"][power]
 	draw_string(ThemeDB.fallback_font, center + Vector2(-42,29), label, HORIZONTAL_ALIGNMENT_CENTER, 84, 18, ink)
