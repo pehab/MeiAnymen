@@ -38,3 +38,9 @@ Nach der Flucht führt „Weiter zur Fabrik“ in fünf neue Etappen ohne Zeitli
 Die Universal-APK enthält komprimierte Godot-Bibliotheken für armeabi-v7a und arm64-v8a. Der Build prüft beide ELF-Architekturen und die Downloadgröße vor der Veröffentlichung. Android entpackt die benötigte Bibliothek bei der Installation.
 
 [Weitere Entwicklung und Speedlevel](ROADMAP.md)
+
+## 0.6.0 · Über den Wolken
+
+Nach dem Labor führt „Weiter über die Wolken“ zum Luftschiff. Die Zeit läuft ab dem ersten Schritt nach rechts. Grüne Pfeile zeigen Rückenwind, rote Pfeile Gegenwind. Der kleine Balken zeigt, wie lange die Windrichtung noch gilt. Wer den beweglichen Haken bei Rot benutzt, verliert ein Herz. Die Eisbrücke ist die sichere Alternative. Ein abgelaufener Generator lässt sich erneut aufladen.
+
+Für den Wolkenlauf gibt es Gold bis 24 Sekunden, Silber bis 31 und Bronze bis 45. Die Bestzeiten beider Rennen bleiben getrennt gespeichert. Wer den Wächter in 0.5.0 bereits besiegt hat, kann direkt vom Abschlussbildschirm aus weiterlaufen.

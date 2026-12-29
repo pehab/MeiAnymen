@@ -71,6 +71,11 @@ const EscapeRun = preload("res://game/escape.gd")
 var in_escape := false
 const Factory = preload("res://game/factory.gd")
 var in_factory := false
+const Skyway = preload("res://game/skyway.gd")
+var in_sky := false
+var skyway := Skyway.new()
+var sky_best := 0.0
+var sky_last := 0.0
 var factory := Factory.new()
 var escape_run := EscapeRun.new()
 var record_time := 0.0
@@ -222,6 +227,16 @@ func _physics_process(delta: float) -> void:
 	_step(delta, signf(direction))
 
 
+func _enter_sky() -> void:
+	in_sky = true
+	done = false
+	touches.clear()
+	mouse_direction = 0
+	_respawn()
+	_save_game()
+	_close_menu()
+
+
 func _enter_factory() -> void:
 	in_factory = true
 	in_escape = false
@@ -244,6 +259,7 @@ func _enter_escape() -> void:
 
 
 func _camera_target() -> float:
+	if in_sky: return clampf(player.x-355,0,7770)
 	if in_factory:
 		if checkpoint == 2 and factory.dials != factory.DIAL_GOAL:
 			return clampf(player.x-530,2470,2850)
@@ -277,6 +293,8 @@ func _step(delta: float, direction: float) -> void:
 		player.y += 690.0 * delta
 		if player.y > 770.0:
 			_respawn()
+	elif in_sky:
+		skyway.step(self,delta,direction)
 	elif in_factory:
 		factory.step(self,delta,direction)
 	elif in_escape:
@@ -367,6 +385,7 @@ func _find_target() -> int:
 
 
 func _select_power(power: Power) -> void:
+	if in_sky and skyway.flight >= 0: return
 	if paused or falling or swing_progress >= 0 or recovery > 0 or not has_thread or (in_escape and escape_run.flight >= 0) or (in_factory and factory.glide >= 0):
 		return
 	if power == Power.TITAN and not (in_hall and hall.strong):
@@ -391,6 +410,7 @@ func _select_power(power: Power) -> void:
 func _active_target() -> int:
 	if falling or done or recovery > 0:
 		return -1
+	if in_sky: return skyway.target(self)
 	if in_factory:
 		return factory.target(self)
 	if in_escape:
@@ -408,6 +428,9 @@ func _use_power() -> void:
 	if _active_target() < 0:
 		if in_hall and not in_plant and hall.target(player.x, active_power != Power.TITAN) >= 0:
 			wrong_power = 1.2
+		return
+	if in_sky:
+		skyway.use_power(self)
 		return
 	if in_factory:
 		factory.use_power(self)
@@ -489,7 +512,18 @@ func _lose_life() -> void:
 func _respawn() -> void:
 	if falling or (in_hall and not in_plant and player.x > 4350):
 		recovery = 0.65
-	if in_factory:
+	if in_sky:
+		skyway = Skyway.new()
+		player = Vector2(Skyway.END if done else 150, GROUND)
+		if done:
+			skyway.elapsed = sky_last
+			skyway.wall = true
+			skyway.field = true
+			skyway.floor_x = 8260
+			skyway.smashed = true
+		else:
+			recovery = 0.45
+	elif in_factory:
 		factory.restore(checkpoint,done)
 		player = Vector2(6830 if done else factory.STOPS[checkpoint],GROUND)
 	elif in_escape:
@@ -518,6 +552,9 @@ func _respawn() -> void:
 func _save_game() -> void:
 	var config := ConfigFile.new()
 	best = maxi(best, _score())
+	config.set_value("run", "sky", in_sky)
+	config.set_value("sky", "record", sky_best)
+	config.set_value("sky", "last", sky_last)
 	config.set_value("run", "factory", in_factory)
 	config.set_value("run", "shade", factory.shade)
 	config.set_value("run", "aero", factory.aero)
@@ -550,6 +587,9 @@ func _load_game() -> void:
 	last_time = float(config.get_value("escape", "last", 0.0))
 	in_escape = in_plant and bool(config.get_value("run", "escape", false))
 	in_factory = in_plant and bool(config.get_value("run","factory",false))
+	in_sky = in_factory and bool(config.get_value("run","sky",false))
+	sky_best = float(config.get_value("sky","record",0.0))
+	sky_last = float(config.get_value("sky","last",0.0))
 	factory = Factory.new()
 	factory.shade = in_factory and (checkpoint >= 1 or bool(config.get_value("run","shade",false)))
 	factory.aero = in_factory and (checkpoint >= 2 or bool(config.get_value("run","aero",false)))
@@ -605,6 +645,7 @@ func _restore_checkpoint() -> void:
 
 
 func _score() -> int:
+	if in_sky: return 22 if done else 21
 	if in_factory:
 		return 21 if done else 16+checkpoint
 	if in_escape:
@@ -618,6 +659,15 @@ func _refresh_hud() -> void:
 	action.text = "◎" if in_plant else "»" if in_hall and marked in [0,1] else ("«" if in_hall and marked == 2 else "◎")
 	orb_label.text = ["", "Aktiv · Haftfaden", "Aktiv · Titankraft", "Aktiv · Frost", "Aktiv · Volt", "Aktiv · Schatten", "Aktiv · Aero"][active_power]
 	orb_label.modulate = Art.GOLD if active_power == Power.TITAN else Color.WHITE
+	if in_sky:
+		location.text = "ÜBER DEN WOLKEN     ·     %.1f s" % maxf(0, EscapeRun.LIMIT-skyway.elapsed)
+		if sky_best > 0:
+			location.text += "     ·     Bestzeit %.2f s" % sky_best
+		if marked == 3 and not skyway.in_reach():
+			action.text = "!"
+			action.modulate = Color("#c11c17")
+		caption.text = skyway.hint(player.x)
+		return
 	if in_factory:
 		location.text = "FUNKELSTADT  /  " + ("GEHEIMES LABOR" if checkpoint >= 3 else "FABRIK")
 		caption.text = factory.hint(player.x)
@@ -673,22 +723,30 @@ func _show_menu(finished: bool = false) -> void:
 	panel.add_child(panel_body)
 	var title := Label.new()
 	title.text = "Funkelstadt gerettet!" if finished else ("Abenteuer beendet" if lives == 0 else "MeiAnymen")
+	if finished and in_factory and not in_sky:
+		title.text = "Wächter besiegt!"
 	if finished and in_escape:
 		title.text = "Flucht geschafft!"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 34)
 	panel_body.add_child(title)
 	var summary := Label.new()
-	summary.text = "Etappen  %d / 21     ·     Rekord  %d / 21     ·     Geheimnisse  %d / 3" % [_score(), best, (secrets & 1) + ((secrets >> 1) & 1) + (secrets >> 2)]
-	if finished and in_escape:
+	summary.text = "Etappen  %d / 22     ·     Rekord  %d / 22     ·     Geheimnisse  %d / 3" % [_score(), best, (secrets & 1) + ((secrets >> 1) & 1) + (secrets >> 2)]
+	var gold := Skyway.GOLD if in_sky else EscapeRun.GOLD
+	var silver := Skyway.SILVER if in_sky else EscapeRun.SILVER
+	if finished and (in_escape or in_sky):
+		var seconds := sky_last if in_sky else last_time
+		var record := sky_best if in_sky else record_time
 		var badge := Control.new()
 		badge.custom_minimum_size = Vector2(0,62)
-		badge.draw.connect(EscapeRun.draw_medal.bind(badge,last_time))
+		badge.draw.connect(EscapeRun.draw_medal.bind(badge,seconds,gold,silver))
 		panel_body.add_child(badge)
-		summary.text += "\n%s  ·  %.2f s     ·     Bestzeit %.2f s" % [EscapeRun.medal(last_time), last_time, record_time]
-	elif in_escape and lives > 0:
-		summary.text += "\nGold bis 27 s   ·   Silber bis 34 s   ·   Bronze bis 45 s"
+		summary.text += "\n%s  ·  %.2f s     ·     Bestzeit %.2f s" % [EscapeRun.medal(seconds,gold,silver), seconds, record]
+	elif (in_escape or in_sky) and lives > 0:
+		summary.text += "\nGold bis %d s   ·   Silber bis %d s   ·   Bronze bis 45 s" % [gold,silver]
 	if lives == 0:
+		if in_sky and not skyway.reason.is_empty():
+			summary.text += "\n" + skyway.reason
 		if in_escape and not escape_run.reason.is_empty():
 			summary.text += "\n" + escape_run.reason
 		summary.text += "\nAlle Herzen verbraucht. Neuer Versuch im Werkhof!"
@@ -699,8 +757,10 @@ func _show_menu(finished: bool = false) -> void:
 	panel_body.add_child(summary)
 	if not finished and lives > 0:
 		_menu_button("Weiterspielen", _close_menu)
-		if not in_escape:
+		if not in_escape and not in_sky:
 			_menu_button("Ab Kontrollpunkt", _retry)
+	if finished and in_factory:
+		_menu_button("Wolkenlauf wiederholen" if in_sky else "Weiter über die Wolken", _enter_sky)
 	if finished and in_escape:
 		_menu_button("Weiter zur Fabrik", _enter_factory)
 		_menu_button("Flucht noch einmal", _enter_escape)
@@ -738,6 +798,8 @@ func _restart() -> void:
 	in_plant = false
 	in_escape = false
 	in_factory = false
+	in_sky = false
+	skyway = Skyway.new()
 	factory = Factory.new()
 	escape_run = EscapeRun.new()
 	plant = preload("res://game/plant.gd").new()
@@ -756,7 +818,9 @@ func _restart() -> void:
 
 
 func _draw() -> void:
-	if in_factory:
+	if in_sky:
+		skyway.draw(self)
+	elif in_factory:
 		draw_set_transform(Vector2(-camera_x,0))
 		factory.draw(self)
 	elif in_escape:
@@ -780,14 +844,14 @@ func _draw() -> void:
 				Art.orb(self, FUSES[index] + Vector2(0, sin(clock * 4.0 + index) * 6), clock, Art.GOLD)
 	if _secret_visible():
 		_heart(Vector2(62, 450 + 6*sin(clock*4)), Art.GOLD)
-	var swinging := swing_progress >= 0.0 or (in_escape and escape_run.flight >= 0)
+	var swinging := swing_progress >= 0.0 or (in_escape and escape_run.flight >= 0) or (in_sky and skyway.flight >= 0 and skyway.route == 1)
 	if swinging or thread_flash > 0.0:
 		Art.thread(self, player - Vector2(-12, 72), thread_anchor)
 	Art.hero(self, player, clock, false, moving, facing, active_power == Power.THREAD, swinging)
 	if effect_time > 0.0:
 		Art.spark(self, effect_position, 1.0 - effect_time / 0.65)
 	draw_set_transform(Vector2.ZERO)
-	if in_factory and factory.glide >= 0:
+	if (in_factory and factory.glide >= 0) or (in_sky and skyway.flight >= 0 and not swinging):
 		for i in 3:
 			draw_line(player-Vector2(camera_x+28,20+i*15),player-Vector2(camera_x+75+i*12,20+i*15),Factory.AIR,4)
 	Art.controls(self, marked >= 0)
