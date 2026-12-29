@@ -4,7 +4,7 @@ Kindgerechtes 2D-Rätselabenteuer. Im Werkhof trifft Anymen Seilfunke, sammelt d
 
 ## Spielen
 
-Auf Android im Querformat mit den beiden Pfeilen laufen. Der runde Knopf rechts setzt den Haftfaden ein, wenn der passende Ring aufleuchtet. Am PC funktionieren Pfeiltasten oder A/D sowie Leertaste oder E. Die letzten sicheren Landepunkte werden lokal gespeichert.
+Auf Android im Querformat mit den beiden Pfeilen laufen. Kraftkugeln schalten Fähigkeiten frei. Unten rechts Faden oder Titan antippen (Tastatur 1 oder 2), dann mit dem runden Aktionsknopf einsetzen. Nur die hell hinterlegte Kraft mit dem Pfeil ist aktiv. Die Auswahl bleibt bis zum Wechsel gespeichert. Am PC funktionieren Pfeiltasten oder A/D sowie Leertaste oder E. Die letzten sicheren Landepunkte werden lokal gespeichert.
 
 ## Android-Build
 

@@ -35,6 +35,10 @@ var clock := 0.0
 var moving := false
 var falling := false
 var met_hero := false
+enum Power { NONE, THREAD, TITAN }
+const POWER_KEYS := [Vector2(942, 632), Vector2(1062, 632)]
+var active_power := Power.NONE
+var wrong_power := 0.0
 var has_thread := false
 var gates := [false, false, false]
 var gate_progress := [0.0, 0.0, 0.0]
@@ -135,7 +139,11 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode in [KEY_SPACE, KEY_E]:
-			_use_thread()
+			_use_power()
+		elif event.keycode == KEY_1:
+			_select_power(Power.THREAD)
+		elif event.keycode == KEY_2:
+			_select_power(Power.TITAN)
 		elif event.keycode == KEY_ESCAPE:
 			_show_menu()
 	elif event is InputEventScreenTouch:
@@ -161,8 +169,12 @@ func _notification(what: int) -> void:
 
 
 func _handle_press(point: Vector2, index: int) -> void:
+	for i in POWER_KEYS.size():
+		if point.distance_to(POWER_KEYS[i]) <= 57:
+			_select_power(Power.THREAD if i == 0 else Power.TITAN)
+			return
 	if point.distance_to(Vector2(1195, 632)) <= 67:
-		_use_thread()
+		_use_power()
 	elif point.y >= 572 and point.x < 260:
 		if index == -1:
 			mouse_direction = _direction_at(point)
@@ -195,6 +207,7 @@ func _physics_process(delta: float) -> void:
 func _step(delta: float, direction: float) -> void:
 	if paused:
 		return
+	wrong_power = maxf(0, wrong_power - delta)
 	moving = false
 	if recovery > 0:
 		recovery = maxf(0, recovery - delta)
@@ -215,7 +228,7 @@ func _step(delta: float, direction: float) -> void:
 		lives += 1
 		_pulse(player - Vector2(0, 100))
 		_save_game()
-	marked = hall.target(player.x) if in_hall else _find_target()
+	marked = _active_target()
 	for index in gates.size():
 		gate_progress[index] = move_toward(gate_progress[index], float(gates[index]), delta * 2.8)
 	camera_x = lerpf(camera_x, clampf(player.x - 420.0, 0.0, 3830.0 if in_hall else 3400.0), minf(delta * 6.0, 1.0))
@@ -287,8 +300,34 @@ func _find_target() -> int:
 	return -1
 
 
-func _use_thread() -> void:
+func _select_power(power: Power) -> void:
+	if paused or falling or swing_progress >= 0 or recovery > 0 or not has_thread:
+		return
+	if power == Power.TITAN and not (in_hall and hall.strong):
+		return
+	active_power = power
+	thread_flash = 0
+	wrong_power = 0
+	marked = _active_target()
+	_save_game()
+	_refresh_hud()
+	queue_redraw()
+
+
+func _active_target() -> int:
+	if falling or done or recovery > 0:
+		return -1
+	if in_hall:
+		return hall.target(player.x, active_power == Power.TITAN) if active_power != Power.NONE else -1
+	return _find_target() if active_power == Power.THREAD else -1
+
+
+func _use_power() -> void:
 	if paused or falling or recovery > 0:
+		return
+	if _active_target() < 0:
+		if in_hall and hall.target(player.x, active_power != Power.TITAN) >= 0:
+			wrong_power = 1.2
 		return
 	if in_hall:
 		hall.use_power(self)
@@ -360,7 +399,7 @@ func _respawn() -> void:
 	if falling or (in_hall and player.x > 4350):
 		recovery = 0.65
 	if in_hall:
-		hall.restore(checkpoint)
+		hall.restore(checkpoint, hall.strong)
 	player = Vector2(hall.STOPS[checkpoint] if in_hall else CHECKPOINTS[checkpoint], GROUND)
 	camera_x = clampf(player.x - 420.0, 0.0, 3830.0 if in_hall else 3400.0)
 	thread_flash = 0
@@ -373,6 +412,8 @@ func _respawn() -> void:
 func _save_game() -> void:
 	var config := ConfigFile.new()
 	best = maxi(best, _score())
+	config.set_value("run", "power", active_power)
+	config.set_value("run", "titan", in_hall and hall.strong)
 	config.set_value("run", "best", best)
 	config.set_value("run", "hall", in_hall)
 	config.set_value("run", "lives", lives)
@@ -395,6 +436,15 @@ func _load_game() -> void:
 		checkpoint = 0
 	lives = clampi(int(config.get_value("run", "lives", 3)), 0, 5)
 	secrets = int(config.get_value("run", "secrets", 0)) & 3
+	hall.strong = in_hall and (checkpoint >= 1 or bool(config.get_value("run", "titan", false)))
+	active_power = Power.NONE
+	match config.get_value("run", "power", 0):
+		Power.THREAD:
+			if in_hall or checkpoint >= 1:
+				active_power = Power.THREAD
+		Power.TITAN:
+			if hall.strong:
+				active_power = Power.TITAN
 	best = maxi(_score(), int(config.get_value("run", "best", 0)))
 	_restore_checkpoint()
 
@@ -417,9 +467,13 @@ func _refresh_hud() -> void:
 	location.text = "FUNKELSTADT  /  " + ("MASCHINENHALLE" if in_hall else "WERKHOF")
 	action.modulate = Color.WHITE if marked >= 0 else Color(1, 1, 1, 0.6)
 	action.text = "»" if in_hall and marked in [0,1] else ("«" if in_hall and marked == 2 else "◎")
+	orb_label.text = ["", "Aktiv · Haftfaden", "Aktiv · Titankraft"][active_power]
+	orb_label.modulate = Art.GOLD if active_power == Power.TITAN else Color.WHITE
+	if has_thread and active_power == Power.NONE:
+		caption.text = "Tippe unten auf eine Kraft, um sie zu aktivieren."
+		return
 	if in_hall:
-		caption.text = hall.hint(player.x)
-		orb_label.text = "◆  Haftfaden" + ("     ◆  Titankraft" if hall.strong else "")
+		caption.text = "Hier klappt das nicht. Welche Kraft passt?" if wrong_power > 0 else hall.hint(player.x)
 		return
 	var step_index := 0
 	if met_hero:
@@ -433,7 +487,6 @@ func _refresh_hud() -> void:
 	if checkpoint >= 4:
 		step_index = 8
 	caption.text = HINTS[step_index]
-	orb_label.text = "◆  Haftfaden" if has_thread else ""
 	if checkpoint >= 3:
 		orb_label.text += "     ★  %d/3" % fuses.count(true)
 	action.modulate = Color.WHITE if marked >= 0 else Color(1, 1, 1, 0.6)
@@ -501,6 +554,9 @@ func _retry() -> void:
 func _restart() -> void:
 	checkpoint = 0
 	in_hall = false
+	hall.strong = false
+	active_power = Power.NONE
+	wrong_power = 0
 	lives = 3
 	secrets = 0
 	done = false
@@ -531,11 +587,15 @@ func _draw() -> void:
 		_heart(Vector2(62, 450 + 6*sin(clock*4)), Art.GOLD)
 	if swing_progress >= 0.0 or thread_flash > 0.0:
 		Art.thread(self, player - Vector2(-12, 72), thread_anchor)
-	Art.hero(self, player, clock, false, moving, facing, has_thread, swing_progress >= 0)
+	Art.hero(self, player, clock, false, moving, facing, active_power == Power.THREAD, swing_progress >= 0)
 	if effect_time > 0.0:
 		Art.spark(self, effect_position, 1.0 - effect_time / 0.65)
 	draw_set_transform(Vector2.ZERO)
 	Art.controls(self, marked >= 0)
+	if has_thread:
+		_draw_power(POWER_KEYS[0], Power.THREAD, Art.MINT)
+	if in_hall and hall.strong:
+		_draw_power(POWER_KEYS[1], Power.TITAN, Art.GOLD)
 
 	for i in maxi(3, lives):
 		_heart(Vector2(1115 - i*44, 53), Color("#ff667b") if i < lives else Art.SLATE)
@@ -550,3 +610,21 @@ func _heart(p: Vector2, color: Color) -> void:
 			draw_circle(p + Vector2(7*side,-4)*size, 9.5*size, fill)
 		Art._poly(self, [p + Vector2(-15,1)*size, p + Vector2(15,1)*size, p + Vector2(0,17)*size], fill)
 	draw_circle(p + Vector2(-8,-7), 3, Color.WHITE)
+
+func _draw_power(center: Vector2, power: Power, color: Color) -> void:
+	var chosen := active_power == power
+	var ink := Art.INK if chosen else color
+	draw_circle(center, 53, Art.INK)
+	draw_circle(center, 49, Color.WHITE if chosen else color.darkened(0.35))
+	draw_circle(center, 46, color if chosen else Art.SLATE)
+	if chosen:
+		Art._poly(self, [center + Vector2(-10,-68), center + Vector2(10,-68), center + Vector2(0,-55)], Color.WHITE)
+	if power == Power.THREAD:
+		draw_arc(center + Vector2(6,-14), 13, 0, TAU, 30, ink, 5, true)
+		draw_line(center + Vector2(-4,-5), center + Vector2(-18,10), ink, 5, true)
+	else:
+		for side in [-1,1]:
+			draw_line(center + Vector2(side*16,-21), center + Vector2(side*16,1), ink, 9)
+		draw_line(center + Vector2(-25,-10), center + Vector2(25,-10), ink, 6)
+	var label := "Faden" if power == Power.THREAD else "Titan"
+	draw_string(ThemeDB.fallback_font, center + Vector2(-42,29), label, HORIZONTAL_ALIGNMENT_CENTER, 84, 18, ink)
