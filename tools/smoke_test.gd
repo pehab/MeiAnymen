@@ -32,8 +32,58 @@ func _run() -> void:
 	_walk_to(game, 3600.0)
 	_expect(game.fuses.count(true) == 3, "All three fuses collected")
 	_swing(game, 4)
-	_walk_to(game, 4480.0)
-	_expect(game.done and game.paused, "Workshop ends the chapter")
+	for i in 100:
+		if game.in_hall:
+			break
+		game._step(1.0 / 60.0, 1)
+	_expect(game.in_hall and game.lives == 2, "Hall keeps remaining lives")
+	await process_frame
+	await process_frame
+	_walk_to(game, 500)
+	_expect(game.hall.strong, "Titan grants strength")
+	_back_to(game, 70)
+	_expect(game.lives == 3, "Secret heart behind Titan")
+	game._load_game()
+	_walk_to(game, 500)
+	_back_to(game, 70)
+	_expect(game.lives == 3, "Secret cannot be farmed")
+	_walk_to(game, 615)
+	game._use_thread()
+	_walk_to(game, 1280)
+	game._use_thread()
+	_expect(game.hall.progress == 0 and game.lives == 3, "Wrong sequence is reversible")
+	_walk_to(game, 1540)
+	game._use_thread()
+	_back_to(game, 1280)
+	game._use_thread()
+	_walk_to(game, 1800)
+	game._use_thread()
+	_walk_to(game, 2390)
+	_expect(game.checkpoint == 2, "Correct sequence opens the gate")
+	for i in 300:
+		if game.hall.ferry() < 2512:
+			break
+		game._step(1.0/60, 0)
+	_walk_to(game, 2500)
+	for i in 150:
+		if game.hall.ferry() > 2928:
+			break
+		game._step(1.0/60, 0)
+	_walk_to(game, 3370)
+	game._use_thread()
+	_walk_to(game, 3780)
+	_walk_to(game, 4010)
+	_expect(game.player.x == 3990, "One plate is insufficient")
+	_back_to(game, 3780)
+	game._use_thread()
+	_walk_to(game, 4300)
+	_expect(game.checkpoint == 4 and game.lives == 3, "Ferry and both plates solved")
+	game.hall.time = 2.9
+	for i in 25:
+		game._step(1.0 / 60.0, 1)
+	_expect(game.lives == 2 and game.player.x == 4140, "Press loses one life")
+	_walk_to(game, 4840)
+	_expect(game.done and game.paused, "Hall exit completes the adventure")
 
 	var saved := ConfigFile.new()
 	_expect(saved.load(game.SAVE_PATH) == OK, "Progress is readable")
@@ -41,18 +91,47 @@ func _run() -> void:
 	_expect(saved.get_value("werkhof", "done", false), "Chapter completion is saved")
 
 	var updates: Node = game.updates
-	updates._accept_release({"tag_name": "v0.1.0"})
+	updates._accept_release({"tag_name": "v0.2.0"})
 	_expect(updates.state == "idle", "Current release is not offered")
-	updates._accept_release({"tag_name": "v0.1.1-nightly"})
+	updates._accept_release({"tag_name": "v0.3.0-nightly"})
 	_expect(updates.state == "idle", "Non-release tags are rejected")
-	updates._accept_release({"tag_name": "v0.2.0", "assets": [{"name": "MeiAnymen.apk", "size": 123}]})
+	updates._accept_release({"tag_name": "v0.2.1", "assets": [{"name": "MeiAnymen.apk", "size": 123}]})
 	_expect(updates.state == "available", "A newer release with the APK is offered")
+	game._restart()
+	_walk_to(game, 560)
+	_back_to(game, 65)
+	_expect(game.lives == 4, "Hidden workshop heart")
+	_walk_to(game, 990)
+	game._use_thread()
+	for attempt in 4:
+		_walk_to(game, 1261)
+		for frame in 70:
+			game._step(1.0/60, 0)
+	_expect(game.lives == 0 and game.paused, "Last heart ends the run")
+	game._load_game()
+	_expect(game.lives == 0, "No free continue after relaunch")
+	game._restart()
+	_expect(game.best == 10 and game.lives == 3 and game.checkpoint == 0 and not game.in_hall and game.secrets == 0, "Only record survives")
+	saved.erase_section("run")
+	saved.save(game.SAVE_PATH)
+	game._load_game()
+	_expect(game.in_hall and game.checkpoint == 0 and not game.done, "Old completion opens hall")
+	game.sound.stop()
+	await create_timer(0.35).timeout
+	print("Adventure test failures: ", failures)
 	quit(0 if failures == 0 else 1)
+
+
+func _back_to(game: Node, x: float) -> void:
+	for frame in 300:
+		if game.player.x <= x:
+			return
+		game._step(1.0/60, -1)
 
 
 func _walk_to(game: Node, x: float) -> void:
 	for frame in 600:
-		if game.player.x >= x or game.done:
+		if game.player.x >= x or game.done or game.falling:
 			return
 		game._step(1.0 / 60.0, 1)
 
