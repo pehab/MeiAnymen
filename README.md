@@ -16,3 +16,9 @@ Godot 4.5.1, JDK 17 und Android-SDK 35. Godots Android-Exportvorlagen installier
 - Signierte Releases verwenden dauerhaft den Schlüssel, dessen Zertifikat in `android_plugin/certificate.sha256` festgehalten ist. Der private Schlüssel gehört in eine geschützte Sicherung. Das Repository enthält nur den öffentlichen Fingerabdruck.
 - Das GitHub-Actions-Secret `MEIANYMEN_SIGNING` erwartet JSON mit `keystore` (der PKCS12-Datei als Base64) und `password`. Alias ist `meianymen`. Zum Veröffentlichen **Actions → Android → Run workflow → publish** auf `main` wählen. Der Workflow überprüft die Signatur vor der Veröffentlichung als `v<Version>` mit dem Asset `MeiAnymen.apk`.
 - In der Android-App im Pausenmenü **Nach Update suchen** drücken. Die APK wird direkt von GitHub geladen. Android verlangt die Installationsbestätigung und gegebenenfalls einmalig die Erlaubnis für Installationen aus MeiAnymen. Die Paket-ID und das Signaturzertifikat bleiben gleich, damit der Spielstand beim Update erhalten bleibt.
+
+## 0.2.0 · Titan und die Maschinenhalle
+
+Nach der Werkstatt geht es mit den verbleibenden Herzen in die Halle. Die Aktionstaste bedient dort Ringe und verschiebt Kisten. Die Pfeile an den Kisten zeigen die Schieberichtung. Bei einem Fehler am Schaltpult kann man die Folge kostenlos wiederholen. Wer abstürzt oder unter die Presse gerät, verliert ein Herz. Nach dem letzten Herz beginnt ein neuer Versuch im Werkhof. Der beste erreichte Abschnitt bleibt auf dem Gerät gespeichert.
+
+[Weitere Entwicklung und Speedlevel](ROADMAP.md)

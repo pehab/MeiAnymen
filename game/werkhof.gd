@@ -59,24 +59,34 @@ var orb_label: Label
 var panel: PanelContainer
 var panel_body: VBoxContainer
 var updates: Node
+var hall := preload("res://game/hall.gd").new()
+var sound := preload("res://game/effects.gd").new()
+var in_hall := false
+var lives := 3
+var best := 0
+var secrets := 0
+var location: Label
+var recovery := 0.0
 
 
 func _ready() -> void:
+	add_child(sound)
 	_load_game()
 	_build_ui()
+	_refresh_hud()
 	updates = Updates.new()
 	add_child(updates)
-	camera_x = clampf(player.x - 420.0, 0.0, 3400.0)
-	if done:
-		_show_menu(true)
+	camera_x = clampf(player.x - 420.0, 0.0, 3830.0 if in_hall else 3400.0)
+	if done or lives == 0:
+		_show_menu(done)
 	queue_redraw()
 
 
 func _build_ui() -> void:
 	ui = CanvasLayer.new()
 	add_child(ui)
-	var title := _label("FUNKELSTADT  /  WERKHOF", Vector2(38, 28), 21, Color("#f9e3b1"))
-	title.add_theme_constant_override("outline_size", 8)
+	location = _label("FUNKELSTADT  /  WERKHOF", Vector2(38, 28), 21, Color("#f9e3b1"))
+	location.add_theme_constant_override("outline_size", 8)
 	caption = _label("", Vector2(38, 63), 28, Color("#ffffff"))
 	caption.add_theme_constant_override("outline_size", 10)
 	orb_label = _label("", Vector2(38, 111), 20, Color("#8dfade"))
@@ -121,7 +131,7 @@ func _style(fill: Color, outline: Color, radius: int) -> StyleBoxFlat:
 
 
 func _input(event: InputEvent) -> void:
-	if paused:
+	if paused or recovery > 0:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode in [KEY_SPACE, KEY_E]:
@@ -146,6 +156,8 @@ func _notification(what: int) -> void:
 	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]:
 		touches.clear()
 		mouse_direction = 0
+		if is_node_ready() and not paused and not falling:
+			_show_menu()
 
 
 func _handle_press(point: Vector2, index: int) -> void:
@@ -181,20 +193,32 @@ func _physics_process(delta: float) -> void:
 
 
 func _step(delta: float, direction: float) -> void:
+	if paused:
+		return
 	moving = false
-	if swing_progress >= 0.0:
+	if recovery > 0:
+		recovery = maxf(0, recovery - delta)
+	elif swing_progress >= 0.0:
 		_move_swing(delta)
 	elif falling:
 		player.y += 690.0 * delta
 		if player.y > 770.0:
 			_respawn()
+	elif in_hall:
+		hall.step(self, delta, direction)
 	elif not done:
 		_walk(delta, direction)
 		_check_progress()
-	marked = _find_target()
+	var bit := 2 if in_hall else 1
+	if not falling and player.x < 85 and _secret_visible():
+		secrets |= bit
+		lives += 1
+		_pulse(player - Vector2(0, 100))
+		_save_game()
+	marked = hall.target(player.x) if in_hall else _find_target()
 	for index in gates.size():
 		gate_progress[index] = move_toward(gate_progress[index], float(gates[index]), delta * 2.8)
-	camera_x = lerpf(camera_x, clampf(player.x - 420.0, 0.0, 3400.0), minf(delta * 6.0, 1.0))
+	camera_x = lerpf(camera_x, clampf(player.x - 420.0, 0.0, 3830.0 if in_hall else 3400.0), minf(delta * 6.0, 1.0))
 	_refresh_hud()
 	queue_redraw()
 
@@ -214,7 +238,8 @@ func _walk(delta: float, direction: float) -> void:
 			next_x = barrier + 24.0
 	moving = next_x != player.x
 	player.x = next_x
-	falling = not _on_platform(player.x)
+	if not _on_platform(player.x):
+		_fall()
 
 
 func _on_platform(x: float) -> bool:
@@ -242,9 +267,9 @@ func _check_progress() -> void:
 	if not gates[2] and not fuses.has(false):
 		gates[2] = true
 	if player.x > 4460.0 and not done:
-		done = true
-		_save_game()
-		_show_menu(true)
+		in_hall = true
+		_advance(0)
+		_restore_checkpoint()
 
 
 func _find_target() -> int:
@@ -263,6 +288,11 @@ func _find_target() -> int:
 
 
 func _use_thread() -> void:
+	if paused or falling or recovery > 0:
+		return
+	if in_hall:
+		hall.use_power(self)
+		return
 	var target_index := _find_target()
 	if target_index < 0:
 		return
@@ -292,12 +322,49 @@ func _move_swing(delta: float) -> void:
 
 
 func _pulse(at: Vector2) -> void:
+	sound.play_event("spark")
 	effect_position = at
 	effect_time = 0.65
 
 
+func _secret_visible() -> bool:
+	if in_hall:
+		return checkpoint == 0 and hall.strong and (secrets & 2) == 0
+	return checkpoint == 1 and (secrets & 1) == 0
+
+
+func _advance(stage: int) -> void:
+	checkpoint = stage
+	_save_game()
+	_pulse(player - Vector2(0, 30))
+
+
+func _fall() -> void:
+	falling = true
+	_lose_life()
+
+
+func _lose_life() -> void:
+	lives -= 1
+	touches.clear()
+	mouse_direction = 0
+	sound.play_event("lost")
+	_save_game()
+	if lives == 0:
+		_show_menu()
+	elif not falling:
+		_respawn()
+
+
 func _respawn() -> void:
-	player = Vector2(CHECKPOINTS[checkpoint], GROUND)
+	if falling or (in_hall and player.x > 4350):
+		recovery = 0.65
+	if in_hall:
+		hall.restore(checkpoint)
+	player = Vector2(hall.STOPS[checkpoint] if in_hall else CHECKPOINTS[checkpoint], GROUND)
+	camera_x = clampf(player.x - 420.0, 0.0, 3830.0 if in_hall else 3400.0)
+	thread_flash = 0
+	marked = -1
 	facing = 1.0
 	swing_progress = -1.0
 	falling = false
@@ -305,6 +372,11 @@ func _respawn() -> void:
 
 func _save_game() -> void:
 	var config := ConfigFile.new()
+	best = maxi(best, _score())
+	config.set_value("run", "best", best)
+	config.set_value("run", "hall", in_hall)
+	config.set_value("run", "lives", lives)
+	config.set_value("run", "secrets", secrets)
 	config.set_value("werkhof", "checkpoint", checkpoint)
 	config.set_value("werkhof", "done", done)
 	config.save(SAVE_PATH)
@@ -316,11 +388,19 @@ func _load_game() -> void:
 		return
 	checkpoint = clampi(int(config.get_value("werkhof", "checkpoint", 0)), 0, CHECKPOINTS.size() - 1)
 	done = bool(config.get_value("werkhof", "done", false))
+	in_hall = bool(config.get_value("run", "hall", false))
+	if done and not in_hall:
+		in_hall = true
+		done = false
+		checkpoint = 0
+	lives = clampi(int(config.get_value("run", "lives", 3)), 0, 5)
+	secrets = int(config.get_value("run", "secrets", 0)) & 3
+	best = maxi(_score(), int(config.get_value("run", "best", 0)))
 	_restore_checkpoint()
 
 
 func _restore_checkpoint() -> void:
-	has_thread = checkpoint >= 1
+	has_thread = in_hall or checkpoint >= 1
 	met_hero = has_thread
 	gates = [checkpoint >= 2, checkpoint >= 3, checkpoint >= 4]
 	fuses = [checkpoint >= 4, checkpoint >= 4, checkpoint >= 4]
@@ -329,7 +409,18 @@ func _restore_checkpoint() -> void:
 	_respawn()
 
 
+func _score() -> int:
+	return 10 if done else (5 if in_hall else 0) + checkpoint
+
+
 func _refresh_hud() -> void:
+	location.text = "FUNKELSTADT  /  " + ("MASCHINENHALLE" if in_hall else "WERKHOF")
+	action.modulate = Color.WHITE if marked >= 0 else Color(1, 1, 1, 0.6)
+	action.text = "»" if in_hall and marked in [0,1] else ("«" if in_hall and marked == 2 else "◎")
+	if in_hall:
+		caption.text = hall.hint(player.x)
+		orb_label.text = "◆  Haftfaden" + ("     ◆  Titankraft" if hall.strong else "")
+		return
 	var step_index := 0
 	if met_hero:
 		step_index = 1
@@ -349,13 +440,13 @@ func _refresh_hud() -> void:
 
 
 func _show_menu(finished: bool = false) -> void:
-	if is_instance_valid(panel):
+	if is_instance_valid(panel) or (falling and lives > 0):
 		return
 	paused = true
 	touches.clear()
 	mouse_direction = 0
 	panel = PanelContainer.new()
-	panel.position = Vector2(364, 176)
+	panel.position = Vector2(364, 90)
 	panel.size = Vector2(552, 340)
 	panel.add_theme_stylebox_override("panel", _style(Color("#17283f"), Color("#70e1c4"), 32))
 	ui.add_child(panel)
@@ -363,19 +454,23 @@ func _show_menu(finished: bool = false) -> void:
 	panel_body.add_theme_constant_override("separation", 13)
 	panel.add_child(panel_body)
 	var title := Label.new()
-	title.text = "✓  Werkhof gerettet!" if finished else "MeiAnymen"
+	title.text = "Funkelstadt gerettet!" if finished else ("Abenteuer beendet" if lives == 0 else "MeiAnymen")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 34)
 	panel_body.add_child(title)
 	var summary := Label.new()
-	summary.text = "Die Werkstatt hat wieder Strom." if finished else "Anymen und die Kraftkugeln  ·  " + str(ProjectSettings.get_setting("application/config/version"))
+	summary.text = "Etappen  %d / 10     ·     Rekord  %d / 10     ·     Geheimnisse  %d / 2" % [_score(), best, (secrets & 1) + (secrets >> 1)]
+	if lives == 0:
+		summary.text += "\nAlle Herzen verbraucht. Neuer Versuch im Werkhof!"
+	elif not finished:
+		summary.text += "\nVersion " + str(ProjectSettings.get_setting("application/config/version"))
 	summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	summary.add_theme_color_override("font_color", Color("#aadbd8"))
 	panel_body.add_child(summary)
-	if not finished:
+	if not finished and lives > 0:
 		_menu_button("Weiterspielen", _close_menu)
 		_menu_button("Ab Kontrollpunkt", _retry)
-	_menu_button("Werkhof neu spielen", _restart)
+	_menu_button("Abenteuer neu starten", _restart)
 	if OS.get_name() == "Android":
 		updates.attach_controls(panel_body, _menu_button)
 
@@ -405,23 +500,35 @@ func _retry() -> void:
 
 func _restart() -> void:
 	checkpoint = 0
+	in_hall = false
+	lives = 3
+	secrets = 0
 	done = false
+	falling = false
+	recovery = 0
+	effect_time = 0
 	_restore_checkpoint()
 	_save_game()
 	_close_menu()
 
 
 func _draw() -> void:
-	Art.backdrop(self, camera_x)
-	draw_set_transform(Vector2(-camera_x, 0))
-	Art.world(self, camera_x, clock, PLATFORMS, gate_progress, gates, TARGETS, marked)
-	if camera_x < 625.0:
-		Art.hero(self, Vector2(442, GROUND), clock, true, false, 1.0, false)
-		if met_hero and not has_thread:
-			Art.orb(self, Vector2(552, 468 + sin(clock * 5.0) * 7), clock, Art.MINT)
-	for index in FUSES.size():
-		if not fuses[index]:
-			Art.orb(self, FUSES[index] + Vector2(0, sin(clock * 4.0 + index) * 6), clock, Art.GOLD)
+	if in_hall:
+		draw_set_transform(Vector2(-camera_x, 0))
+		hall.draw(self)
+	else:
+		Art.backdrop(self, camera_x)
+		draw_set_transform(Vector2(-camera_x, 0))
+		Art.world(self, camera_x, clock, PLATFORMS, gate_progress, gates, TARGETS, marked)
+		if camera_x < 625.0:
+			Art.hero(self, Vector2(442, GROUND), clock, true, false, 1.0, false)
+			if met_hero and not has_thread:
+				Art.orb(self, Vector2(552, 468 + sin(clock * 5.0) * 7), clock, Art.MINT)
+		for index in FUSES.size():
+			if not fuses[index]:
+				Art.orb(self, FUSES[index] + Vector2(0, sin(clock * 4.0 + index) * 6), clock, Art.GOLD)
+	if _secret_visible():
+		_heart(Vector2(62, 450 + 6*sin(clock*4)), Art.GOLD)
 	if swing_progress >= 0.0 or thread_flash > 0.0:
 		Art.thread(self, player - Vector2(-12, 72), thread_anchor)
 	Art.hero(self, player, clock, false, moving, facing, has_thread, swing_progress >= 0)
@@ -430,4 +537,16 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO)
 	Art.controls(self, marked >= 0)
 
+	for i in maxi(3, lives):
+		_heart(Vector2(1115 - i*44, 53), Color("#ff667b") if i < lives else Art.SLATE)
+	if recovery > 0:
+		draw_rect(Rect2(Vector2.ZERO, FRAME), Color(1,0.2,0.1,recovery*0.25))
 
+
+func _heart(p: Vector2, color: Color) -> void:
+	for size in [1.2, 1.0]:
+		var fill := Art.INK if size > 1 else color
+		for side in [-1,1]:
+			draw_circle(p + Vector2(7*side,-4)*size, 9.5*size, fill)
+		Art._poly(self, [p + Vector2(-15,1)*size, p + Vector2(15,1)*size, p + Vector2(0,17)*size], fill)
+	draw_circle(p + Vector2(-8,-7), 3, Color.WHITE)
