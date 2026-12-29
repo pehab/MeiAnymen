@@ -16,4 +16,4 @@ Nach dem Kraftwerk folgt ein 45-Sekunden-Speedlevel als Weltfinale. Einstürzend
 
 ## 0.5.0 · Fabrik und geheimes Labor
 
-Größere Welten mit Geheimnissen, mehreren Lösungswegen und Bossrätseln. Schatten und Aero als mögliche neue Kräfte für Phasenwechsel und Wind.
+Fünf Etappen mit Schatten und Aero. Ein verstecktes Herz, zwei Wege über den Kanal, miteinander verbundene Windräder und ein Sortierrätsel mit Laborproben führen zum Wächter. Seine drei Runden verlangen die richtige Reihenfolge und Leserichtung.
