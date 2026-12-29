@@ -15,8 +15,13 @@ func _run() -> void:
 	_walk_to(game, 560.0)
 	_expect(game.has_thread, "A force orb is collected by contact")
 	_walk_to(game, 990.0)
+	game._use_power()
+	game._handle_press(game.POWER_KEYS[1], 0)
+	await process_frame
+	_expect(not game.gates[0] and game.active_power == game.Power.NONE, "Pickup and locked button never auto-select")
+	game._handle_press(game.POWER_KEYS[0], 0)
 	_expect(game.marked == 0, "First lever is marked at the barrier")
-	game._use_thread()
+	game._use_power()
 	_walk_to(game, 1260.1)
 	for frame in 44:
 		game._step(1.0 / 60.0, 0)
@@ -26,7 +31,7 @@ func _run() -> void:
 	_expect(game.checkpoint == 2, "First landing is saved")
 	_walk_to(game, 2130.0)
 	_expect(game.marked == 2, "Second lever is marked at the barrier")
-	game._use_thread()
+	game._use_power()
 	_walk_to(game, 2260.0)
 	_swing(game, 3)
 	_walk_to(game, 3600.0)
@@ -48,16 +53,26 @@ func _run() -> void:
 	_back_to(game, 70)
 	_expect(game.lives == 3, "Secret cannot be farmed")
 	_walk_to(game, 615)
-	game._use_thread()
+	game._use_power()
+	_expect(not game.hall.boxes[0] and game.active_power == game.Power.THREAD, "Thread cannot push")
+	game._handle_press(game.POWER_KEYS[1], 0)
+	await process_frame
+	game._load_game()
+	_expect(game.active_power == game.Power.TITAN and not game.hall.boxes[0], "Selection persists without solving the box")
+	_walk_to(game, 615)
+	game._use_power()
 	_walk_to(game, 1280)
-	game._use_thread()
+	game._use_power()
+	_expect(game.hall.mistake == 0 and game.lives == 3 and game.marked == -1, "Titan cannot operate switches")
+	game._select_power(game.Power.THREAD)
+	game._use_power()
 	_expect(game.hall.progress == 0 and game.lives == 3, "Wrong sequence is reversible")
 	_walk_to(game, 1540)
-	game._use_thread()
+	game._use_power()
 	_back_to(game, 1280)
-	game._use_thread()
+	game._use_power()
 	_walk_to(game, 1800)
-	game._use_thread()
+	game._use_power()
 	_walk_to(game, 2390)
 	_expect(game.checkpoint == 2, "Correct sequence opens the gate")
 	for i in 300:
@@ -70,12 +85,13 @@ func _run() -> void:
 			break
 		game._step(1.0/60, 0)
 	_walk_to(game, 3370)
-	game._use_thread()
+	game._select_power(game.Power.TITAN)
+	game._use_power()
 	_walk_to(game, 3780)
 	_walk_to(game, 4010)
 	_expect(game.player.x == 3990, "One plate is insufficient")
 	_back_to(game, 3780)
-	game._use_thread()
+	game._use_power()
 	_walk_to(game, 4300)
 	_expect(game.checkpoint == 4 and game.lives == 3, "Ferry and both plates solved")
 	game.hall.time = 2.9
@@ -91,18 +107,19 @@ func _run() -> void:
 	_expect(saved.get_value("werkhof", "done", false), "Chapter completion is saved")
 
 	var updates: Node = game.updates
-	updates._accept_release({"tag_name": "v0.2.0"})
+	updates._accept_release({"tag_name": "v0.2.1"})
 	_expect(updates.state == "idle", "Current release is not offered")
 	updates._accept_release({"tag_name": "v0.3.0-nightly"})
 	_expect(updates.state == "idle", "Non-release tags are rejected")
-	updates._accept_release({"tag_name": "v0.2.1", "assets": [{"name": "MeiAnymen.apk", "size": 123}]})
+	updates._accept_release({"tag_name": "v0.2.2", "assets": [{"name": "MeiAnymen.apk", "size": 123}]})
 	_expect(updates.state == "available", "A newer release with the APK is offered")
 	game._restart()
 	_walk_to(game, 560)
 	_back_to(game, 65)
 	_expect(game.lives == 4, "Hidden workshop heart")
 	_walk_to(game, 990)
-	game._use_thread()
+	game._select_power(game.Power.THREAD)
+	game._use_power()
 	for attempt in 4:
 		_walk_to(game, 1261)
 		for frame in 70:
@@ -138,7 +155,7 @@ func _walk_to(game: Node, x: float) -> void:
 
 func _swing(game: Node, target: int) -> void:
 	_expect(game.marked == target, "The expected hook is marked")
-	game._use_thread()
+	game._use_power()
 	for frame in 60:
 		game._step(1.0 / 60.0, 0)
 

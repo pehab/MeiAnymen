@@ -16,9 +16,9 @@ var time := 0.0
 var riding := false
 
 
-func restore(stage: int) -> void:
-	strong = stage >= 1
-	boxes = [strong, stage >= 4, stage >= 4]
+func restore(stage: int, unlocked: bool) -> void:
+	strong = unlocked or stage >= 1
+	boxes = [stage >= 1, stage >= 4, stage >= 4]
 	progress = 3 if stage >= 2 else 0
 	time = 0
 	riding = false
@@ -34,17 +34,17 @@ func press_y() -> float:
 	return 325.0 + 225.0 * (smoothstep(2.6, 3.1, phase) - smoothstep(3.75, 4.4, phase))
 
 
-func target(x: float) -> int:
+func target(x: float, titan: bool) -> int:
 	for i in 3:
-		if strong and not boxes[i] and absf(x - BOXES[i]) <= 100:
+		if titan and strong and not boxes[i] and absf(x - BOXES[i]) <= 100:
 			return i
-		if progress < 3 and absf(x - SWITCHES[i]) <= 108:
+		if not titan and progress < 3 and absf(x - SWITCHES[i]) <= 108:
 			return 3 + i
 	return -1
 
 
 func use_power(g) -> void:
-	var id := target(g.player.x)
+	var id: int = g._active_target()
 	if id < 0:
 		return
 	if id < 3:
@@ -61,7 +61,7 @@ func use_power(g) -> void:
 			progress = 0
 			mistake = 0.65
 			g.sound.play_event("wrong")
-	g.marked = target(g.player.x)
+	g.marked = g._active_target()
 
 
 func step(g, dt: float, direction: float) -> void:
@@ -77,6 +77,7 @@ func step(g, dt: float, direction: float) -> void:
 		x += ferry() - previous
 	if not strong and x >= 430:
 		strong = true
+		g._save_game()
 		g._pulse(Vector2(452, 470))
 	if not boxes[0]:
 		x = minf(x, 615)
