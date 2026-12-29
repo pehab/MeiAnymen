@@ -35,8 +35,8 @@ var clock := 0.0
 var moving := false
 var falling := false
 var met_hero := false
-enum Power { NONE, THREAD, TITAN }
-const POWER_KEYS := [Vector2(942, 632), Vector2(1062, 632)]
+enum Power { NONE, THREAD, TITAN, FROST, VOLT }
+const POWER_KEYS := [Vector2(942, 632), Vector2(1062, 632), Vector2(702, 632), Vector2(822, 632)]
 var active_power := Power.NONE
 var wrong_power := 0.0
 var has_thread := false
@@ -66,6 +66,8 @@ var updates: Node
 var hall := preload("res://game/hall.gd").new()
 var sound := preload("res://game/effects.gd").new()
 var in_hall := false
+var in_plant := false
+var plant := preload("res://game/plant.gd").new()
 var lives := 3
 var best := 0
 var secrets := 0
@@ -80,7 +82,7 @@ func _ready() -> void:
 	_refresh_hud()
 	updates = Updates.new()
 	add_child(updates)
-	camera_x = clampf(player.x - 420.0, 0.0, 3830.0 if in_hall else 3400.0)
+	camera_x = _camera_target()
 	if done or lives == 0:
 		_show_menu(done)
 	queue_redraw()
@@ -144,6 +146,10 @@ func _input(event: InputEvent) -> void:
 			_select_power(Power.THREAD)
 		elif event.keycode == KEY_2:
 			_select_power(Power.TITAN)
+		elif event.keycode == KEY_3:
+			_select_power(Power.FROST)
+		elif event.keycode == KEY_4:
+			_select_power(Power.VOLT)
 		elif event.keycode == KEY_ESCAPE:
 			_show_menu()
 	elif event is InputEventScreenTouch:
@@ -171,7 +177,7 @@ func _notification(what: int) -> void:
 func _handle_press(point: Vector2, index: int) -> void:
 	for i in POWER_KEYS.size():
 		if point.distance_to(POWER_KEYS[i]) <= 57:
-			_select_power(Power.THREAD if i == 0 else Power.TITAN)
+			_select_power([Power.THREAD, Power.TITAN, Power.FROST, Power.VOLT][i])
 			return
 	if point.distance_to(Vector2(1195, 632)) <= 67:
 		_use_power()
@@ -204,6 +210,19 @@ func _physics_process(delta: float) -> void:
 	_step(delta, signf(direction))
 
 
+func _camera_target() -> float:
+	if in_plant:
+		return clampf(player.x - 555.0, 0.0, 4770.0)
+	return clampf(player.x - 420.0, 0.0, 3830.0 if in_hall else 3400.0)
+
+
+func _enter_plant() -> void:
+	in_plant = true
+	checkpoint = 0
+	_respawn()
+	_advance(0)
+
+
 func _step(delta: float, direction: float) -> void:
 	if paused:
 		return
@@ -217,6 +236,8 @@ func _step(delta: float, direction: float) -> void:
 		player.y += 690.0 * delta
 		if player.y > 770.0:
 			_respawn()
+	elif in_plant:
+		plant.step(self, delta, direction)
 	elif in_hall:
 		hall.step(self, delta, direction)
 	elif not done:
@@ -231,7 +252,7 @@ func _step(delta: float, direction: float) -> void:
 	marked = _active_target()
 	for index in gates.size():
 		gate_progress[index] = move_toward(gate_progress[index], float(gates[index]), delta * 2.8)
-	camera_x = lerpf(camera_x, clampf(player.x - 420.0, 0.0, 3830.0 if in_hall else 3400.0), minf(delta * 6.0, 1.0))
+	camera_x = lerpf(camera_x, _camera_target(), minf(delta * 6.0, 1.0))
 	_refresh_hud()
 	queue_redraw()
 
@@ -305,6 +326,10 @@ func _select_power(power: Power) -> void:
 		return
 	if power == Power.TITAN and not (in_hall and hall.strong):
 		return
+	if power == Power.FROST and not (in_plant and plant.frost):
+		return
+	if power == Power.VOLT and not (in_plant and plant.volt):
+		return
 	active_power = power
 	thread_flash = 0
 	wrong_power = 0
@@ -317,6 +342,8 @@ func _select_power(power: Power) -> void:
 func _active_target() -> int:
 	if falling or done or recovery > 0:
 		return -1
+	if in_plant:
+		return plant.target(self)
 	if in_hall:
 		return hall.target(player.x, active_power == Power.TITAN) if active_power != Power.NONE else -1
 	return _find_target() if active_power == Power.THREAD else -1
@@ -326,8 +353,11 @@ func _use_power() -> void:
 	if paused or falling or recovery > 0:
 		return
 	if _active_target() < 0:
-		if in_hall and hall.target(player.x, active_power != Power.TITAN) >= 0:
+		if in_hall and not in_plant and hall.target(player.x, active_power != Power.TITAN) >= 0:
 			wrong_power = 1.2
+		return
+	if in_plant:
+		plant.use_power(self)
 		return
 	if in_hall:
 		hall.use_power(self)
@@ -367,6 +397,8 @@ func _pulse(at: Vector2) -> void:
 
 
 func _secret_visible() -> bool:
+	if in_plant:
+		return false
 	if in_hall:
 		return checkpoint == 0 and hall.strong and (secrets & 2) == 0
 	return checkpoint == 1 and (secrets & 1) == 0
@@ -396,12 +428,16 @@ func _lose_life() -> void:
 
 
 func _respawn() -> void:
-	if falling or (in_hall and player.x > 4350):
+	if falling or (in_hall and not in_plant and player.x > 4350):
 		recovery = 0.65
-	if in_hall:
-		hall.restore(checkpoint, hall.strong)
-	player = Vector2(hall.STOPS[checkpoint] if in_hall else CHECKPOINTS[checkpoint], GROUND)
-	camera_x = clampf(player.x - 420.0, 0.0, 3830.0 if in_hall else 3400.0)
+	if in_plant:
+		plant.restore(checkpoint)
+		player = Vector2(plant.STOPS[checkpoint], GROUND)
+	else:
+		if in_hall:
+			hall.restore(checkpoint, hall.strong)
+		player = Vector2(hall.STOPS[checkpoint] if in_hall else CHECKPOINTS[checkpoint], GROUND)
+	camera_x = _camera_target()
 	thread_flash = 0
 	marked = -1
 	facing = 1.0
@@ -412,6 +448,9 @@ func _respawn() -> void:
 func _save_game() -> void:
 	var config := ConfigFile.new()
 	best = maxi(best, _score())
+	config.set_value("run", "plant", in_plant)
+	config.set_value("run", "frost", plant.frost)
+	config.set_value("run", "volt", plant.volt)
 	config.set_value("run", "power", active_power)
 	config.set_value("run", "titan", in_hall and hall.strong)
 	config.set_value("run", "best", best)
@@ -430,13 +469,20 @@ func _load_game() -> void:
 	checkpoint = clampi(int(config.get_value("werkhof", "checkpoint", 0)), 0, CHECKPOINTS.size() - 1)
 	done = bool(config.get_value("werkhof", "done", false))
 	in_hall = bool(config.get_value("run", "hall", false))
+	in_plant = bool(config.get_value("run", "plant", false))
+	if done and in_hall and not in_plant:
+		in_plant = true
+		done = false
+		checkpoint = 0
+	plant.frost = in_plant and (checkpoint >= 1 or bool(config.get_value("run", "frost", false)))
+	plant.volt = in_plant and (checkpoint >= 2 or bool(config.get_value("run", "volt", false)))
 	if done and not in_hall:
 		in_hall = true
 		done = false
 		checkpoint = 0
 	lives = clampi(int(config.get_value("run", "lives", 3)), 0, 5)
 	secrets = int(config.get_value("run", "secrets", 0)) & 3
-	hall.strong = in_hall and (checkpoint >= 1 or bool(config.get_value("run", "titan", false)))
+	hall.strong = in_hall and (in_plant or checkpoint >= 1 or bool(config.get_value("run", "titan", false)))
 	active_power = Power.NONE
 	match config.get_value("run", "power", 0):
 		Power.THREAD:
@@ -445,6 +491,12 @@ func _load_game() -> void:
 		Power.TITAN:
 			if hall.strong:
 				active_power = Power.TITAN
+		Power.FROST:
+			if plant.frost:
+				active_power = Power.FROST
+		Power.VOLT:
+			if plant.volt:
+				active_power = Power.VOLT
 	best = maxi(_score(), int(config.get_value("run", "best", 0)))
 	_restore_checkpoint()
 
@@ -460,17 +512,20 @@ func _restore_checkpoint() -> void:
 
 
 func _score() -> int:
-	return 10 if done else (5 if in_hall else 0) + checkpoint
+	return 15 if done else (10 if in_plant else (5 if in_hall else 0)) + checkpoint
 
 
 func _refresh_hud() -> void:
-	location.text = "FUNKELSTADT  /  " + ("MASCHINENHALLE" if in_hall else "WERKHOF")
+	location.text = "FUNKELSTADT  /  " + ("KRAFTWERK" if in_plant else ("MASCHINENHALLE" if in_hall else "WERKHOF"))
 	action.modulate = Color.WHITE if marked >= 0 else Color(1, 1, 1, 0.6)
-	action.text = "»" if in_hall and marked in [0,1] else ("«" if in_hall and marked == 2 else "◎")
-	orb_label.text = ["", "Aktiv · Haftfaden", "Aktiv · Titankraft"][active_power]
+	action.text = "◎" if in_plant else "»" if in_hall and marked in [0,1] else ("«" if in_hall and marked == 2 else "◎")
+	orb_label.text = ["", "Aktiv · Haftfaden", "Aktiv · Titankraft", "Aktiv · Frost", "Aktiv · Volt"][active_power]
 	orb_label.modulate = Art.GOLD if active_power == Power.TITAN else Color.WHITE
 	if has_thread and active_power == Power.NONE:
 		caption.text = "Tippe unten auf eine Kraft, um sie zu aktivieren."
+		return
+	if in_plant:
+		caption.text = plant.hint(player.x)
 		return
 	if in_hall:
 		caption.text = "Hier klappt das nicht. Welche Kraft passt?" if wrong_power > 0 else hall.hint(player.x)
@@ -512,7 +567,7 @@ func _show_menu(finished: bool = false) -> void:
 	title.add_theme_font_size_override("font_size", 34)
 	panel_body.add_child(title)
 	var summary := Label.new()
-	summary.text = "Etappen  %d / 10     ·     Rekord  %d / 10     ·     Geheimnisse  %d / 2" % [_score(), best, (secrets & 1) + (secrets >> 1)]
+	summary.text = "Etappen  %d / 15     ·     Rekord  %d / 15     ·     Geheimnisse  %d / 2" % [_score(), best, (secrets & 1) + (secrets >> 1)]
 	if lives == 0:
 		summary.text += "\nAlle Herzen verbraucht. Neuer Versuch im Werkhof!"
 	elif not finished:
@@ -554,6 +609,8 @@ func _retry() -> void:
 func _restart() -> void:
 	checkpoint = 0
 	in_hall = false
+	in_plant = false
+	plant = preload("res://game/plant.gd").new()
 	hall.strong = false
 	active_power = Power.NONE
 	wrong_power = 0
@@ -569,7 +626,10 @@ func _restart() -> void:
 
 
 func _draw() -> void:
-	if in_hall:
+	if in_plant:
+		draw_set_transform(Vector2(-camera_x, 0))
+		plant.draw(self)
+	elif in_hall:
 		draw_set_transform(Vector2(-camera_x, 0))
 		hall.draw(self)
 	else:
@@ -597,6 +657,11 @@ func _draw() -> void:
 	if in_hall and hall.strong:
 		_draw_power(POWER_KEYS[1], Power.TITAN, Art.GOLD)
 
+	if in_plant and plant.frost:
+		_draw_power(POWER_KEYS[2], Power.FROST, plant.ICE)
+	if in_plant and plant.volt:
+		_draw_power(POWER_KEYS[3], Power.VOLT, plant.VOLT)
+
 	for i in maxi(3, lives):
 		_heart(Vector2(1115 - i*44, 53), Color("#ff667b") if i < lives else Art.SLATE)
 	if recovery > 0:
@@ -622,9 +687,17 @@ func _draw_power(center: Vector2, power: Power, color: Color) -> void:
 	if power == Power.THREAD:
 		draw_arc(center + Vector2(6,-14), 13, 0, TAU, 30, ink, 5, true)
 		draw_line(center + Vector2(-4,-5), center + Vector2(-18,10), ink, 5, true)
+	elif power == Power.FROST:
+		var hub := center - Vector2(0,11)
+		for i in 6:
+			var ray := Vector2.from_angle(i*TAU/6)
+			draw_line(hub, hub+ray*20, ink, 4)
+			draw_circle(hub+ray*16, 3.5, ink)
+	elif power == Power.VOLT:
+		plant._bolt(self,center-Vector2(0,12),ink)
 	else:
 		for side in [-1,1]:
 			draw_line(center + Vector2(side*16,-21), center + Vector2(side*16,1), ink, 9)
 		draw_line(center + Vector2(-25,-10), center + Vector2(25,-10), ink, 6)
-	var label := "Faden" if power == Power.THREAD else "Titan"
+	var label: String = ["", "Faden", "Titan", "Frost", "Volt"][power]
 	draw_string(ThemeDB.fallback_font, center + Vector2(-42,29), label, HORIZONTAL_ALIGNMENT_CENTER, 84, 18, ink)

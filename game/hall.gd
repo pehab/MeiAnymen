@@ -97,9 +97,7 @@ func step(g, dt: float, direction: float) -> void:
 	if g.checkpoint < 4 and x >= STOPS[g.checkpoint + 1]:
 		g._advance(g.checkpoint + 1)
 	if x >= 4830:
-		g.done = true
-		g._advance(4)
-		g._show_menu(true)
+		g._enter_plant()
 
 
 func hint(x: float) -> String:

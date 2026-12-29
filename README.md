@@ -4,11 +4,11 @@ Kindgerechtes 2D-Rätselabenteuer. Im Werkhof trifft Anymen Seilfunke, sammelt d
 
 ## Spielen
 
-Auf Android im Querformat mit den beiden Pfeilen laufen. Kraftkugeln schalten Fähigkeiten frei. Unten rechts Faden oder Titan antippen (Tastatur 1 oder 2), dann mit dem runden Aktionsknopf einsetzen. Nur die hell hinterlegte Kraft mit dem Pfeil ist aktiv. Die Auswahl bleibt bis zum Wechsel gespeichert. Am PC funktionieren Pfeiltasten oder A/D sowie Leertaste oder E. Die letzten sicheren Landepunkte werden lokal gespeichert.
+Auf Android im Querformat mit den beiden Pfeilen laufen. Kraftkugeln schalten Fähigkeiten frei. Unten rechts Faden, Titan, Frost oder Volt antippen (Tastatur 1 bis 4), dann mit dem runden Aktionsknopf einsetzen. Nur die hell hinterlegte Kraft mit dem Pfeil ist aktiv. Die Auswahl bleibt bis zum Wechsel gespeichert. Am PC funktionieren Pfeiltasten oder A/D sowie Leertaste oder E. Die letzten sicheren Landepunkte werden lokal gespeichert.
 
 ## Android-Build
 
-Godot 4.5.1, JDK 17 und Android-SDK 35. Godots Android-Exportvorlagen installieren, die SDK-Pfade in den Editoreinstellungen setzen und `python3 tools/prepare_android.py` ausführen. Die Android-Vorlage übernimmt den Installer für Updates. GitHub Actions importiert das Projekt, spielt den Werkhof als Logiktest durch und kompiliert eine Test-APK.
+Godot 4.5.1, JDK 17 und Android-SDK 35. Godots Android-Exportvorlagen installieren, die SDK-Pfade in den Editoreinstellungen setzen und `python3 tools/prepare_android.py` ausführen. Die Android-Vorlage übernimmt den Installer für Updates. GitHub Actions importiert das Projekt, spielt alle drei Kapitel als Logiktest durch und kompiliert eine Test-APK.
 
 ### Release und Updates
 
@@ -20,5 +20,9 @@ Godot 4.5.1, JDK 17 und Android-SDK 35. Godots Android-Exportvorlagen installier
 ## 0.2.0 · Titan und die Maschinenhalle
 
 Nach der Werkstatt geht es mit den verbleibenden Herzen in die Halle. Die Aktionstaste bedient dort Ringe und verschiebt Kisten. Die Pfeile an den Kisten zeigen die Schieberichtung. Bei einem Fehler am Schaltpult kann man die Folge kostenlos wiederholen. Wer abstürzt oder unter die Presse gerät, verliert ein Herz. Nach dem letzten Herz beginnt ein neuer Versuch im Werkhof. Der beste erreichte Abschnitt bleibt auf dem Gerät gespeichert.
+
+## 0.3.0 · Das Kraftwerk
+
+Nach der Maschinenhalle warten Frost und Volt. Wer 0.2.1 schon geschafft hat, beginnt mit den verbliebenen Herzen am Kühlbecken. Die obere Lampenreihe zeigt das Ziel, die untere den aktuellen Zustand. Leuchtende Leitungen zeigen vor dem Drücken, welche Lampen sich ändern. Eine falsche Schaltung kostet kein Herz. Die nächste Etappe beginnt am Kontrollpunkt, innerhalb der Etappe lassen sich die Rätsel über das Pausenmenü zurücksetzen.
 
 [Weitere Entwicklung und Speedlevel](ROADMAP.md)

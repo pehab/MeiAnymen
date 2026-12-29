@@ -8,7 +8,7 @@ Drei Herzen, sichere Kontrollpunkte, versteckte Extraleben und ein Rekord pro Ge
 
 ## 0.3.0 · Kraftwerk
 
-Weitere Kraftkugeln und kombinierte Rätsel. Mit Frost Wasser gefrieren, mit Volt Stromkreise schließen. Erst die Stromversorgung trennen, dann den Übergang schaffen und das Tor versorgen. Hinweise über Symbole und Leitungen vermitteln.
+Fünf Etappen mit Frost und Volt. Zwei Schalttafeln verlangen, die Wirkung auf benachbarte Lampen vorauszuplanen. Am zweiten Becken werden alle vier Kräfte gebraucht. Mit Frost Wasser gefrieren, mit Volt Stromkreise schließen. Erst die Stromversorgung trennen, dann den Übergang schaffen und das Tor versorgen. Hinweise über Symbole und Leitungen vermitteln.
 
 ## 0.4.0 · Die Flucht
 
