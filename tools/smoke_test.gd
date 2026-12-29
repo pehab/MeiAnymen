@@ -12,6 +12,8 @@ func _run() -> void:
 	root.add_child(game)
 	game.set_physics_process(false)
 	_expect(game.checkpoint == 0, "Start at initial checkpoint")
+	game._start_world(7)
+	_expect(game._world()==0 and not game.city.aqua,"City starts locked")
 	_walk_to(game, 560.0)
 	_expect(game.has_thread, "A force orb is collected by contact")
 	_walk_to(game, 990.0)
@@ -182,11 +184,11 @@ func _run() -> void:
 	_expect(saved.get_value("werkhof", "done", false), "Chapter completion is saved")
 
 	var updates: Node = game.updates
-	updates._accept_release({"tag_name": "v0.7.0"})
+	updates._accept_release({"tag_name": "v0.8.0"})
 	_expect(updates.state == "idle", "Current release is not offered")
-	updates._accept_release({"tag_name": "v0.8.0-nightly"})
+	updates._accept_release({"tag_name": "v0.9.0-nightly"})
 	_expect(updates.state == "idle", "Non-release tags are rejected")
-	updates._accept_release({"tag_name": "v0.7.1", "assets": [{"name": "MeiAnymen.apk", "size": 123}]})
+	updates._accept_release({"tag_name": "v0.8.1", "assets": [{"name": "MeiAnymen.apk", "size": 123}]})
 	_expect(updates.state == "available", "A newer release with the APK is offered")
 	game._enter_escape()
 	game.lives = 5
@@ -591,5 +593,122 @@ func _garden_test(game: Node) -> void:
 	_expect(game.done and game.paused and game.best==27 and game.lives==hearts, "All five gardens cleared")
 	game._load_game()
 	_expect(game.in_gardens and game.done and game.sky_best==best,"Garden finish and sky record persist")
+	await _city_test(game)
 	game._restart()
-	_expect(not game.in_gardens and game.best==27,"Restart retains garden record")
+	_expect(not game.in_gardens and game.best==33,"Restart retains city record")
+
+
+func _city_next(game: Node, stage: int) -> void:
+	for i in 300:
+		if game.checkpoint != stage or game.paused: break
+		game._step(1.0/60,1)
+	_expect(game.checkpoint==stage+1,"City stage %d complete" % stage)
+
+
+func _city_test(game: Node) -> void:
+	var k = game.Power
+	var old := ConfigFile.new()
+	old.load(game.SAVE_PATH)
+	old.erase_section_key("run","city")
+	old.erase_section_key("run","aqua")
+	old.erase_section("flood")
+	old.save(game.SAVE_PATH)
+	game._load_game()
+	_expect(game.done and not game.in_city and game.best==27, "0.7 completion unlocks city")
+	game._enter_city()
+	_expect(game.in_city and game.checkpoint==0,"Continue to city")
+	game._select_power(k.AQUA)
+	_expect(game.active_power!=k.AQUA,"Aqua locked until pickup")
+	_walk_to(game,510)
+	_expect(game.city.aqua and game.active_power!=k.AQUA,"Aqua pickup is manual")
+	game._handle_press(game.POWER_KEYS[6],4)
+	game._use_power()
+	_city_next(game,0)
+	_garden_action(game,302,k.AQUA)
+	await process_frame
+	await process_frame
+	_expect(game.city.full and not game.city.lifted,"Tether prevents floating")
+	_garden_action(game,700,k.THREAD)
+	_expect(game.city.lifted and not game.city.ready_gate(),"Pressure switch held, room still flooded")
+	_garden_action(game,302,k.AQUA)
+	_city_next(game,1)
+	game._load_game()
+	_expect(game.city.aqua and game.active_power==k.AQUA and game.checkpoint==2,"Aqua reload")
+	_walk_to(game,210)
+	game._select_power(k.FROST)
+	for i in 60:
+		game._step(1.0/60,0)
+	_expect(game.city.air < 12,"Other powers consume air")
+	game._select_power(k.AQUA)
+	game._use_power()
+	_walk_to(game,520)
+	game._select_power(k.FROST)
+	game._use_power()
+	game._select_power(k.AQUA)
+	game._use_power()
+	game.touches[1] = 1
+	_city_next(game,2)
+	_expect(game.touches.is_empty(),"Entering pump room clears held movement")
+	game.lives = 2
+	for i in 50:
+		game._step(1.0/60,1)
+	_expect(game.lives==1 and game.checkpoint==3,"Live water costs a heart")
+	_garden_action(game,215,k.THREAD)
+	_garden_action(game,480,k.AQUA)
+	_garden_action(game,840,k.VOLT)
+	_city_next(game,3)
+	await process_frame
+	await process_frame
+	for x in [228,452,676]:
+		_garden_action(game,x,k.VOLT)
+	_expect(not game.city.ready_gate() and game.lives==1,"Three wrong loads exhaust energy, not hearts")
+	_garden_action(game,228,k.TITAN)
+	for x in [228,676,900]:
+		_garden_action(game,x,k.VOLT)
+	_city_next(game,4)
+	game._load_game()
+	_expect(game.checkpoint==5,"Flood checkpoint survives reload")
+	await process_frame
+	await process_frame
+	_walk_to(game,790)
+	game._show_menu()
+	var previous: float = game.city.elapsed
+	game._step(1,1)
+	_expect(game.city.elapsed==previous,"Flood pauses")
+	game._close_menu()
+	for i in 700:
+		if game.paused: break
+		game._step(1.0/60,0)
+	_expect(game.lives==0 and game.paused,"Wave caught hero")
+	game._start_world(game._world())
+	_expect(game.in_city and game.lives==3 and game.checkpoint==0 and not game.city.aqua,"World restart after last heart")
+	game._show_menu()
+	game._open_map()
+	await process_frame
+	await process_frame
+	game._step(1.0/60,-1)
+	_expect(game.atlas.selected==6,"Walk to gardens on map")
+	game._handle_press(game.atlas.POINTS[7],0)
+	game._step(0.5,0)
+	game._use_power()
+	_expect(game.atlas.visible and game.atlas.confirm,"Map guards active run")
+	game._use_power()
+	_expect(game.in_city and not game.atlas.visible,"Launch city from map")
+	game.city.aqua = true
+	game._advance(2)
+	game._respawn()
+	_walk_to(game,210)
+	game._select_power(k.THREAD)
+	for i in 1500: game._step(1.0/60,0)
+	_expect(game.lives==2 and game.city.air>11,"Oxygen loss respawns once")
+	game._advance(5)
+	game._respawn()
+	for pair in [[810,k.TITAN],[1700,k.AQUA],[2800,k.FROST],[4000,k.SHADOW],[5180,k.VOLT]]:
+		_garden_action(game,pair[0],pair[1])
+	_walk_to(game,5940)
+	_expect(game.done and game.paused and game.flood_best>0 and game.best==33,"Wave escape and personal record")
+	game._load_game()
+	_expect(game.done and game.in_city and game.flood_last==game.flood_best,"Rescue saved")
+	for i in 8:
+		game._start_world(i)
+		_expect(game._world()==i and game.lives==3 and game.best==33,"Map start %d" % i)
