@@ -82,3 +82,13 @@ Die Wachen lassen sich nicht angreifen.
 ## 0.9.3 · Ein Herz pro Entdeckung
 
 Wer im Lichtkegel steht, verliert ein Herz und geht zurück in Deckung. Lass den Pfeil los und warte auf die nächste Gelegenheit. Gelöste Rätsel und die gewählte Kraft bleiben dabei erhalten. Für diesen Durchlauf ist noch ein Stern möglich. Sind alle Herzen weg, beginnt die aktuelle Welt von vorn.
+
+## 1.0.0 · Die Festung des Kraftdiebs
+
+Nach dem Tempel geht es mit den verbliebenen Herzen in die zehnte Welt. Über die Karte startet die Festung mit drei Herzen. Der Kraftdieb nimmt Anymen alle acht Kräfte ab. Gehe in der Torhalle zu einem hellen Tor und drücke die Aktionstaste. In jedem Paar ist die Reihenfolge frei. Löse Zahlenfolgen, stoppe Zeiger, sortiere Steine und schalte Lichtmuster. Ab dem zweiten Paar musst du die passende Kraft selbst auswählen. „Ab Kontrollpunkt“ führt zurück in die Torhalle.
+
+Suche mit Schatten und Aqua die beiden Seitengänge. Hinter jeder Wache wartet einmal pro Lauf ein Extraherz. Für drei Sterne reicht ein gefundener Geheimgang mit Herz und ein Abschluss ohne Herzverlust.
+
+Mit allen acht Kräften öffnet sich die Mitte der Halle. Löse die drei Schilde in der angezeigten Reihenfolge. Beim zweiten Schild geht es von rechts nach links. Ein Einsatz bei Rot oder mit der falschen Kraft kostet ein Herz. Geschaffte Schilde bleiben bis zum Ende des Versuchs erhalten.
+
+Die Festungsflucht startet mit der ersten Bewegung. Du hast 45 Sekunden für acht Tore. Wähle die angezeigte Kraft und nutze sie im markierten Bereich. Bei Zeitüberschreitung verlierst du ein Herz und beginnst die Flucht erneut. Nach dem letzten Herz startet die ganze Festung von vorn. Die Bestzeit bleibt gespeichert. Insgesamt gibt es jetzt 50 Etappen und 30 Sterne.
