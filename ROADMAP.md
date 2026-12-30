@@ -55,3 +55,7 @@ Anymen holt acht gestohlene Kräfte in vier Prüfungspaaren zurück. Zwei bewach
 ## 1.1.0 · Level-Editor
 
 Sechs lokale Speicherplätze mit einem Beispiel. Auf einem Raster von 12 × 5 Feldern bauen die Kinder Wege mit Start, Ziel, Mauern, acht Kraftkugeln und passenden Sperren, drei nummerierten Schaltkreisen und Lasern. Der Editor prüft die Erreichbarkeit vor dem Probespiel. Testherzen und Abenteuer bleiben getrennt.
+
+## 1.2.0 · Level teilen
+
+Einzelne Baupläne im selben WLAN mit drei Kraftsymbolen zuordnen oder per kopiertem Levelcode austauschen. Empfangene Rätsel auf Lösbarkeit prüfen, als Gastlevel spielen und nur nach Bestätigung lokal übernehmen. Der bisherige Entwurf lässt sich über Rückgängig wiederherstellen.

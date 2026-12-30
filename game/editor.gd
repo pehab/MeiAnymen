@@ -14,6 +14,7 @@ const TOOLS := ["Start","Ziel","Mauer","Kugel","Sperre","Schalter","Tor","Laser"
 # Decades encode the kind, units encode the power or circuit.
 enum { EMPTY, START, GOAL, WALL, ORB, LOCK, SWITCH, GATE, LASER }
 const BRUSH := [START,GOAL,WALL,ORB,LOCK,SWITCH,GATE,LASER,EMPTY]
+var share := preload("res://game/level_share.gd").new()
 var cfg := ConfigFile.new()
 var slot := 0
 var cells := []
@@ -125,10 +126,10 @@ func blocked(tile: int,bag: int,links: int) -> bool:
 	return false
 
 
-func problem() -> String:
-	var start := cells.find(START*10)
+func problem(level: Array = cells) -> String:
+	var start := level.find(START*10)
 	if start<0: return "Bitte setze erst ein Startfeld."
-	if not cells.has(GOAL*10): return "Bitte setze noch ein Ziel."
+	if not level.has(GOAL*10): return "Bitte setze noch ein Ziel."
 	# Permanent switches and reusable powers only expand the reachable area.
 	var seen := {start:true}
 	var bag := 0
@@ -139,7 +140,7 @@ func problem() -> String:
 		for i in seen.keys():
 			for j in [i-1,i+1,i-COLS,i+COLS]:
 				if seen.has(j) or not adjacent(i,j): continue
-				var tile: int = cells[j]
+				var tile: int = level[j]
 				if blocked(tile,bag,links): continue
 				if tile==GOAL*10: return ""
 				if tile/10==ORB: bag |= 1<<(tile%10)
@@ -216,12 +217,15 @@ func move(i: int,g) -> void:
 
 
 func back(g) -> void:
+	if not testing and share.state!=share.CLOSED:
+		share.back(self)
+		return
 	if choosing or confirm:
 		choosing = false
 		confirm = false
 	elif testing:
 		testing = false
-		note = "Zurück am Bauplan. Deine Strecke ist unverändert."
+		note = "Vorschau · Noch nicht gespeichert." if share.state==share.PREVIEW else "Zurück am Bauplan. Deine Strecke ist unverändert."
 	elif not dirty:
 		g.editing = false
 		g.ui.visible = true
@@ -230,6 +234,9 @@ func back(g) -> void:
 
 
 func press(p: Vector2,g) -> void:
+	if not testing and share.state!=share.CLOSED:
+		share.press(p,self)
+		return
 	if dirty and p.y<78 and p.x>=174 and p.x<555:
 		save()
 		if dirty: return
@@ -243,7 +250,10 @@ func press(p: Vector2,g) -> void:
 				cells = history.pop_back()
 				note = "Letzte Änderung zurückgenommen."
 				save()
-			elif p.x>=830 and p.x<1050: confirm = true
+			elif p.x>=825 and p.x<950: confirm = true
+			elif p.x>=955 and p.x<1075:
+				if dirty: save()
+				if not dirty: share.menu()
 		return
 	if confirm:
 		if Rect2(360,350,260,76).has_point(p): confirm = false
@@ -349,10 +359,13 @@ func tile_art(c,p: Vector2,tile: int,index: int) -> void:
 
 
 func draw(c) -> void:
+	if not testing and share.state not in [share.CLOSED,share.PREVIEW,share.REPLACE]:
+		share.draw(c,self)
+		return
 	c.draw_rect(Rect2(0,0,1280,720),Color("#101e35"))
-	panel(c,Rect2(16,12,143,58),"Zurück" if choosing or confirm else ("Bauen" if testing else "Menü"))
+	panel(c,Rect2(16,12,143,58),"Zurück" if choosing or confirm else (("Vorschau" if share.state==share.PREVIEW else "Bauen") if testing else "Menü"))
 	if testing:
-		label(c,Vector2(295,41),"Level "+str(slot+1),26,Art.GOLD)
+		label(c,Vector2(295,41),"Gastlevel" if share.state==share.PREVIEW else "Level "+str(slot+1),26,Art.GOLD)
 		for j in 3: c._heart(Vector2(452+j*49,42),RED if j<hearts else Art.SLATE)
 		label(c,Vector2(829,41),"Aktiv · "+(Powers.NAMES[active] if active else "keine Kraft"),23,Art.MINT,380)
 	else:
@@ -360,7 +373,8 @@ func draw(c) -> void:
 		label(c,Vector2(362,41),"Level %d / %d" % [slot+1,SLOTS],26,Art.GOLD)
 		panel(c,Rect2(470,12,85,58),"▶")
 		panel(c,Rect2(585,12,225,58),"Rückgängig",Art.SLATE,Color("#8194ab") if history.is_empty() else Color.WHITE)
-		panel(c,Rect2(830,12,220,58),"Leeren")
+		panel(c,Rect2(825,12,125,58),"Leeren")
+		panel(c,Rect2(955,12,120,58),"Teilen",Art.GOLD,Art.INK)
 	panel(c,Rect2(1080,12,180,58),"Neustart" if testing else "Test  ▶",Art.MINT,Art.INK)
 	label(c,Vector2(640,94),"Speichern fehlgeschlagen!" if dirty else note,22,RED if dirty or (testing and hearts==0) else Art.GOLD,1220)
 	for i in cells.size():
@@ -400,3 +414,5 @@ func draw(c) -> void:
 		label(c,Vector2(640,295),"Level %d wirklich leeren?" % (slot+1),29,Color.WHITE,600)
 		panel(c,Rect2(360,350,260,76),"Abbrechen")
 		panel(c,Rect2(660,350,260,76),"Leeren",RED,Art.INK)
+
+	if not testing and share.state in [share.PREVIEW,share.REPLACE]: share.draw(c,self)

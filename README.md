@@ -103,4 +103,17 @@ Die Festungsflucht startet mit der ersten Bewegung. Du hast 45 Sekunden für ach
 4. Über **Test** prüfst du, ob das Ziel erreichbar ist. Tippe auf benachbarte Felder oder nutze die Pfeiltasten. Wähle eine eingesammelte Kraft unten oder mit 1 bis 8, bevor du auf ihre Sperre gehst. Es ist immer nur eine Kraft aktiv.
 5. Betritt Laserfelder bei Grün. Bei Rot verlierst du ein Testherz. Mit **Neustart** beginnst du wieder mit drei Herzen. **Bauen** bringt dich zum unveränderten Entwurf zurück.
 
-Der Radierer entfernt ein Feld. „Leeren“ fragt zur Sicherheit nach. „Rückgängig“ stellt auch eine geleerte Strecke wieder her, solange derselbe Speicherplatz geöffnet bleibt. Zum Spielen einfach das Gerät weitergeben. Die eigenen Level werden nicht zwischen Geräten synchronisiert.
+Der Radierer entfernt ein Feld. „Leeren“ fragt zur Sicherheit nach. „Rückgängig“ stellt auch eine geleerte Strecke wieder her, solange derselbe Speicherplatz geöffnet bleibt. Die eigenen Level bleiben lokal. Ab 1.2.0 lassen sich einzelne Kopien teilen.
+
+## 1.2.0 · Level teilen
+
+Beide Geräte brauchen mindestens Version 1.2.0. Öffnet im Pausenmenü den Level-Editor. Für den direkten Austausch verwendet ihr dasselbe private WLAN.
+
+1. Auf dem empfangenden Tablet zuerst den gewünschten Speicherplatz wählen. Auf „Teilen“ und dann auf „↓ Empfangen“ tippen. Drei Kraftsymbole erscheinen.
+2. Auf dem anderen Tablet das eigene Level öffnen und „Teilen“ und „↑ Senden“ wählen. Auf die Reihe mit den gleichen drei Bildern tippen.
+3. Das empfangende Tablet zeigt eine Vorschau. „Test“ startet einen Versuch mit drei eigenen Herzen. „Vorschau“ bringt euch zum Entwurf zurück.
+4. Zum Behalten „Speichern“ und „Ja, ersetzen“ drücken. „Verwerfen“ lässt den alten Bauplan unverändert. „Rückgängig“ stellt ihn nach dem Ersetzen wieder her, solange derselbe Platz offen ist.
+
+Die Suche endet nach 90 Sekunden oder beim Verlassen der App. Die Bilder helfen bei der Zuordnung und sind kein Passwort. Die Gerätesuche verwendet IPv4-Broadcast im lokalen Netz. Erst nach der Auswahl geht der Bauplan direkt an das gewählte Gerät (UDP 45833 und 45834). Übertragen werden nur die 60 Spielfelder, keine Spielstände. Die Kopien lassen sich unabhängig weiterbauen.
+
+Falls sich die Geräte nicht finden, etwa in einem isolierten Gast-WLAN, „Code kopieren“ wählen und den vollständigen Code als Text auf das zweite Gerät übertragen. Dort den Code kopieren und im Teilen-Menü „Code einfügen“ wählen. Auch hier prüft die App den Bauplan und zeigt zuerst die Vorschau.
