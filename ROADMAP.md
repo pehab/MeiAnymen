@@ -42,7 +42,11 @@ Ein Stern für den Abschluss, zwei für den Abschluss ohne Lebensverlust, drei b
 
 ## 0.9.2 · Auf leisen Sohlen
 
-Eine Wache patrouilliert in der Maschinenhalle, zwei weitere im Kraftwerk. Die Kinder beobachten die Blickrichtung und wählen den richtigen Moment zum Vorbeilaufen. Bei Entdeckung geht es ohne Kampf und ohne Herzverlust zurück in Deckung.
+Eine Wache patrouilliert in der Maschinenhalle, zwei weitere im Kraftwerk. Die Kinder beobachten die Blickrichtung und wählen den richtigen Moment zum Vorbeilaufen. Bei Entdeckung geht es ohne Kampf zurück in Deckung.
+
+## 0.9.3 · Ein Herz pro Entdeckung
+
+Jede Entdeckung kostet ein Herz und zählt für die Sternwertung. Nach dem letzten Herz beginnt die aktuelle Welt von vorn.
 
 ## 1.0.0 · Die Festung des Kraftdiebs
 
