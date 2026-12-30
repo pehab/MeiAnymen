@@ -38,7 +38,7 @@ Fünf Etappen führen vom Zeitlift über die Brücke der Erinnerung, die drei Pe
 
 ## 0.9.1 · Sterne und Geheimnisse
 
-Ein Stern für den Abschluss, zwei für den Abschluss ohne Lebensverlust, drei bei zusätzlichem Geheimnisfund. Ergebnisse pro Level auf der Weltkarte anzeigen und gezielte Wiederholungen ermöglichen.
+Ein Stern für den Abschluss, zwei für den Abschluss ohne Lebensverlust, drei bei zusätzlichem Geheimnisfund. Die Weltkarte zeigt den Bestwert je anwählbarer Welt (27 Sterne insgesamt). Drei Herzverstecke und sechs Sternensiegel belohnen Erkundung. Die Flutwelle allein bleibt ein Zeittraining.
 
 ## 1.0.0 · Die Festung des Kraftdiebs
 

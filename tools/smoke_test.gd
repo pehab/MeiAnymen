@@ -43,6 +43,7 @@ func _run() -> void:
 		if game.in_hall:
 			break
 		game._step(1.0 / 60.0, 1)
+	_expect(game.stars[0]==1 and not game.lost_heart,"Damage belongs to previous world")
 	_expect(game.in_hall and game.lives == 2, "Hall keeps remaining lives")
 	await process_frame
 	await process_frame
@@ -110,6 +111,11 @@ func _run() -> void:
 	_walk_to(game, 540)
 	game._use_power()
 	_expect(not game.plant.bridge and game.plant.frost, "Frost needs manual selection")
+	_back_to(game,190)
+	game._use_power()
+	_expect(not (game.secrets & 8),"Wrong power cannot reveal a seal")
+	_seal(game,190,game.Power.FROST)
+	_walk_to(game,540)
 	game._handle_press(game.POWER_KEYS[2], 0)
 	game._use_power()
 	_walk_to(game, 1550)
@@ -170,10 +176,12 @@ func _run() -> void:
 	await process_frame
 	_race(game,false)
 	_expect(game.done and game.paused and game.EscapeRun.medal(game.last_time) == "Silber", "Bridge finish")
+	_expect(game.stars[3]==2,"Clean finish without secret")
 	var safe_time: float = game.last_time
 	game._enter_escape()
 	_race(game,true)
 	_expect(game.done and game.last_time < safe_time and game.EscapeRun.medal(game.last_time) == "Gold", "Shortcut earns gold")
+	_expect(game.stars[3]==3,"Clean finish with seal")
 	_expect(game.record_time == game.last_time, "Record improves")
 	_expect(game.EscapeRun.medal(45) == "Bronze" and game.EscapeRun.medal(45.1) == "", "Deadline")
 	await process_frame
@@ -184,11 +192,11 @@ func _run() -> void:
 	_expect(saved.get_value("werkhof", "done", false), "Chapter completion is saved")
 
 	var updates: Node = game.updates
-	updates._accept_release({"tag_name": "v0.9.0"})
+	updates._accept_release({"tag_name": "v0.9.1"})
 	_expect(updates.state == "idle", "Current release is not offered")
 	updates._accept_release({"tag_name": "v0.10.0-nightly"})
 	_expect(updates.state == "idle", "Non-release tags are rejected")
-	updates._accept_release({"tag_name": "v0.9.1", "assets": [{"name": "MeiAnymen.apk", "size": 123}]})
+	updates._accept_release({"tag_name": "v0.9.2", "assets": [{"name": "MeiAnymen.apk", "size": 123}]})
 	_expect(updates.state == "available", "A newer release with the APK is offered")
 	game._enter_escape()
 	game.lives = 5
@@ -464,6 +472,7 @@ func _race(game: Node, shortcut: bool) -> void:
 	_walk_to(game, 760)
 	game._select_power(game.Power.TITAN)
 	game._use_power()
+	if shortcut: _seal(game,1540,game.Power.VOLT)
 	_walk_to(game, 1630)
 	for i in 140:
 		if game.escape_run.drop >= 2.25: break
@@ -488,6 +497,7 @@ func _sky_route(game: Node, shortcut: bool) -> void:
 	_walk_to(game,650)
 	game._select_power(game.Power.SHADOW)
 	game._use_power()
+	if shortcut: _seal(game,945,game.Power.THREAD)
 	_walk_to(game,1340)
 	game._select_power(game.Power.AERO)
 	for i in 100:
@@ -549,6 +559,7 @@ func _garden_test(game: Node) -> void:
 	await process_frame
 	await process_frame
 	_next_garden(game,0)
+	_seal(game,160,k.SHADOW)
 	await process_frame
 	await process_frame
 	_garden_action(game,335,k.AERO)
@@ -631,6 +642,8 @@ func _city_test(game: Node) -> void:
 	_garden_action(game,700,k.THREAD)
 	_expect(game.city.lifted and not game.city.ready_gate(),"Pressure switch held, room still flooded")
 	_garden_action(game,302,k.AQUA)
+	_seal(game,925,k.FROST)
+	game._select_power(k.AQUA)
 	_city_next(game,1)
 	game._load_game()
 	_expect(game.city.aqua and game.active_power==k.AQUA and game.checkpoint==2,"Aqua reload")
@@ -709,7 +722,25 @@ func _city_test(game: Node) -> void:
 	_expect(game.done and game.paused and game.flood_best>0 and game.best==33,"Wave escape and personal record")
 	game._load_game()
 	_expect(game.done and game.in_city and game.flood_last==game.flood_best,"Rescue saved")
+	_expect(game.stars[7]==1,"Oxygen loss counts after respawn")
+	game._replay_flood()
+	game.done = true
+	game._advance(5)
+	_expect(game.stars[7]==1,"Flood replay cannot bypass the rest of the city")
 	await _temple_test(game)
+	_expect(game.stars[8]==3,"Room retry keeps the secret and clean run")
+	game._start_world(8)
+	game._lose_life()
+	game._load_game()
+	_expect(game.lost_heart and game.secrets==0,"Damage saved and fresh run clears secret")
+	game._rate_world()
+	_expect(game.stars[8]==3,"Personal best never decreases")
+	var legacy_save := ConfigFile.new()
+	legacy_save.load(game.SAVE_PATH)
+	legacy_save.erase_section("ratings")
+	legacy_save.save(game.SAVE_PATH)
+	game._load_game()
+	_expect(game.stars.count(1)==9 and game.best==38,"Legacy world finishes earn one star each")
 	for i in 9:
 		game._start_world(i)
 		_expect(game._world()==i and game.lives==3 and game.best==38,"Map start %d" % i)
@@ -747,6 +778,8 @@ func _temple_test(game: Node) -> void:
 	_garden_action(game,400,k.CHRONOS)
 	for frame in 110: game._step(1.0/60,0)
 	_next_temple(game,1)
+	_seal(game,140,k.AQUA)
+	game._select_power(k.CHRONOS)
 	for i in 3:
 		_walk_to(game,game.temple.CENTERS[i])
 		for frame in 300:
@@ -777,3 +810,9 @@ func _temple_test(game: Node) -> void:
 	_next_temple(game,4)
 	game._load_game()
 	_expect(game.done and game.paused and game.lives==hearts and game.best==38,"Temple completion saved")
+
+
+func _seal(game: Node, x: int, power: int) -> void:
+	var lives: int = game.lives
+	_garden_action(game,x,power)
+	_expect((game.secrets & game.SECRET_BITS[game._world()])!=0 and not game._seal_visible() and game.lives==lives,"Seal in world %d" % game._world())
