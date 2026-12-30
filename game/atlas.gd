@@ -63,8 +63,18 @@ func draw(c) -> void:
 			c.draw_arc(p+Vector2(0,-6),13,PI,TAU,20,tint,6)
 			c.draw_rect(Rect2(p+Vector2(-19,-6),Vector2(38,28)),tint)
 		c.draw_string(ThemeDB.fallback_font,p+Vector2(-130,87),NAMES[i],HORIZONTAL_ALIGNMENT_CENTER,260,21,tint)
+		if open_world:
+			for n in 3:
+				star(c,p+Vector2(29*(n-1),108),13,Art.GOLD if n<c.stars[i] else Color("#58748c"))
 	var i := mini(POINTS.size()-2,int(position))
 	var foot: Vector2 = POINTS[i].lerp(POINTS[i+1],position-i)
 	Art.hero(c,foot-Vector2(0,36),c.clock,false,position!=selected,1 if selected>position else -1,true)
 	Art.controls(c,c.best>=START[selected] and position==selected)
-	c.draw_string(ThemeDB.fallback_font,Vector2(280,654),"Station antippen oder mit den Pfeilen laufen",HORIZONTAL_ALIGNMENT_CENTER,720,23,Color.WHITE)
+	c.draw_string(ThemeDB.fallback_font,Vector2(280,654),"1 Ziel   ·   2 ohne Herzverlust   ·   3 zusätzlich Geheimnis",HORIZONTAL_ALIGNMENT_CENTER,720,23,Color.WHITE)
+
+
+static func star(c, center: Vector2, radius: float, color: Color) -> void:
+	var points := PackedVector2Array()
+	for i in 10:
+		points.append(center+Vector2.UP.rotated(i*PI/5)*radius*(1.0 if i%2==0 else 0.47))
+	c.draw_colored_polygon(points,color)

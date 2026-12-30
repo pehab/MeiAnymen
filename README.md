@@ -64,3 +64,11 @@ Vor der Flutwelle beginnt die Zeit mit dem ersten Schritt. Der grüne Balken zei
 Nach der Flutwelle öffnet sich die neunte Station auf der Weltkarte. Im Tempel die Kugel einsammeln, Chronos auswählen und die Aktionstaste drücken. Ein zweiter Druck löst einen zu früh gestoppten Lift oder ein Pendel wieder. Die goldenen Ringe zeigen, wo die Pendel anhalten sollen.
 
 Der Haftfaden löst die Brücke und öffnet das Sandtor. Im Uhrwerk hält Chronos eine Uhr an. Überlege vor den beiden Volt-Impulsen, wo die freien Zeiger landen. Bei einem Fehlversuch spult Chronos die beiden Schritte zurück. „Ab Kontrollpunkt“ setzt das aktuelle Rätsel ohne Herzverlust zurück.
+
+## 0.9.1 · Sterne und Geheimnisse
+
+Jede der neun Stationen auf der Weltkarte bringt bis zu drei Sterne. Ein Stern gehört dir, wenn du die Welt schaffst. Für zwei darfst du in dieser Welt kein Herz verlieren. Für drei musst du im selben Lauf auch ihr Geheimnis finden. Ein Extraherz macht einen Verlust für die Wertung nicht rückgängig. Rätsel am Kontrollpunkt neu zu starten ist erlaubt.
+
+Im Werkhof, in der Halle und in der Fabrik zählen die versteckten Herzen. In den anderen Welten gibt es je ein Sternensiegel. Geh nah heran, wähle die angezeigte Kraft und drücke die Aktionstaste. Die Siegel geben keine zusätzlichen Herzen.
+
+Dein bestes Ergebnis bleibt auf der Weltkarte stehen. Tippe auf die Station und bestätige mit der Aktionstaste, um dich zu verbessern. Die Flutwelle allein zählt nur für die Zeit. Für Stadtsterne spielst du die ganze Stadt. Beim Update zählen bisher abgeschlossene Welten mit einem Stern. Für den laufenden alten Versuch ist kein früherer Herzverlust dokumentiert, daher sind weitere Sterne ab dem nächsten Weltstart möglich.

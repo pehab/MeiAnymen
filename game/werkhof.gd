@@ -97,8 +97,54 @@ var plant := preload("res://game/plant.gd").new()
 var lives := 3
 var best := 0
 var secrets := 0
+# Keep the three original heart bits compatible with existing saves.
+const SECRET_BITS := [1,2,8,16,4,32,64,128,256]
+const SEALS := {
+	2: [0,190,Power.FROST],
+	3: [4,1540,Power.VOLT],
+	5: [4,945,Power.THREAD],
+	6: [1,160,Power.SHADOW],
+	7: [1,925,Power.FROST],
+	8: [2,140,Power.AQUA]
+}
+var stars := [0,0,0,0,0,0,0,0,0]
+var lost_heart := false
+var full_run := true
 var location: Label
 var recovery := 0.0
+
+
+func _begin_rating() -> void:
+	lost_heart = false
+	full_run = true
+	secrets &= ~SECRET_BITS[_world()]
+
+
+func _rating() -> int:
+	if lost_heart: return 1
+	return 3 if secrets & SECRET_BITS[_world()] else 2
+
+
+func _rate_world() -> void:
+	if not full_run: return
+	var index := _world()
+	stars[index] = maxi(stars[index],_rating())
+
+
+func _seal_visible() -> bool:
+	var w := _world()
+	if done or not SEALS.has(w) or secrets & SECRET_BITS[w]: return false
+	if checkpoint != SEALS[w][0]: return false
+	return w!=2 or plant.frost
+
+
+func _near_seal() -> bool:
+	return _seal_visible() and absf(player.x-SEALS[_world()][1])<=92
+
+
+func _seal_ready() -> bool:
+	return _near_seal() and active_power==SEALS[_world()][2]
+
 
 
 func _ready() -> void:
@@ -295,6 +341,7 @@ func _start_world(index: int) -> void:
 	checkpoint = 4 if in_escape or in_sky else 0
 	active_power = Power.NONE
 	secrets = 0
+	_begin_rating()
 	lives = 3
 	done = false
 	falling = false
@@ -311,6 +358,7 @@ func _start_world(index: int) -> void:
 
 
 func _replay_flood() -> void:
+	full_run = false
 	done = false
 	_respawn()
 	_save_game()
@@ -323,6 +371,7 @@ func _enter_temple() -> void:
 	temple = Temple.new()
 	checkpoint = 0
 	done = false
+	_begin_rating()
 	_respawn()
 	_save_game()
 	_close_menu()
@@ -334,6 +383,7 @@ func _enter_city() -> void:
 	city = City.new()
 	checkpoint = 0
 	done = false
+	_begin_rating()
 	_respawn()
 	_save_game()
 	_close_menu()
@@ -344,6 +394,7 @@ func _enter_gardens() -> void:
 	in_gardens = true
 	done = false
 	checkpoint = 0
+	_begin_rating()
 	_respawn()
 	_save_game()
 	_close_menu()
@@ -354,6 +405,7 @@ func _enter_sky() -> void:
 	done = false
 	touches.clear()
 	mouse_direction = 0
+	_begin_rating()
 	_respawn()
 	_save_game()
 	_close_menu()
@@ -364,17 +416,20 @@ func _enter_factory() -> void:
 	in_escape = false
 	done = false
 	checkpoint = 0
+	_begin_rating()
 	_respawn()
 	_save_game()
 	_close_menu()
 
 
 func _enter_escape() -> void:
+	if not in_escape: _rate_world()
 	in_escape = true
 	done = false
 	checkpoint = 4
 	touches.clear()
 	mouse_direction = 0
+	_begin_rating()
 	_respawn()
 	_save_game()
 	_close_menu()
@@ -400,8 +455,10 @@ func _camera_target() -> float:
 
 
 func _enter_plant() -> void:
+	_rate_world()
 	in_plant = true
 	checkpoint = 0
+	_begin_rating()
 	_respawn()
 	_advance(0)
 
@@ -501,7 +558,9 @@ func _check_progress() -> void:
 	if not gates[2] and not fuses.has(false):
 		gates[2] = true
 	if player.x > 4460.0 and not done:
+		_rate_world()
 		in_hall = true
+		_begin_rating()
 		_advance(0)
 		_restore_checkpoint()
 
@@ -549,6 +608,7 @@ func _select_power(power: Power) -> void:
 func _active_target() -> int:
 	if falling or done or recovery > 0:
 		return -1
+	if _seal_ready(): return 100
 	if in_temple: return temple.target(self)
 	if in_city: return city.target(self)
 	if in_gardens: return gardens.target(self)
@@ -574,6 +634,14 @@ func _use_power() -> void:
 				_refresh_hud()
 		return
 	if paused or falling or recovery > 0:
+		return
+	if _seal_ready():
+		secrets |= SECRET_BITS[_world()]
+		_pulse(player-Vector2(0,115))
+		marked = _active_target()
+		_save_game()
+		_refresh_hud()
+		queue_redraw()
 		return
 	if _active_target() < 0:
 		if in_hall and not in_plant and hall.target(player.x, active_power != Power.TITAN) >= 0:
@@ -647,6 +715,7 @@ func _secret_visible() -> bool:
 
 func _advance(stage: int) -> void:
 	checkpoint = stage
+	if done: _rate_world()
 	_save_game()
 	_pulse(player - Vector2(0, 30))
 
@@ -657,6 +726,7 @@ func _fall() -> void:
 
 
 func _lose_life() -> void:
+	lost_heart = true
 	lives -= 1
 	touches.clear()
 	mouse_direction = 0
@@ -756,6 +826,9 @@ func _save_game() -> void:
 	config.set_value("run", "hall", in_hall)
 	config.set_value("run", "lives", lives)
 	config.set_value("run", "secrets", secrets)
+	config.set_value("ratings","stars",stars)
+	config.set_value("ratings","lost",lost_heart)
+	config.set_value("ratings","full",full_run)
 	config.set_value("werkhof", "checkpoint", checkpoint)
 	config.set_value("werkhof", "done", done)
 	config.save(SAVE_PATH)
@@ -806,7 +879,7 @@ func _load_game() -> void:
 		done = false
 		checkpoint = 0
 	lives = clampi(int(config.get_value("run", "lives", 3)), 0, 6)
-	secrets = int(config.get_value("run", "secrets", 0)) & 7
+	secrets = int(config.get_value("run", "secrets", 0)) & 511
 	hall.strong = in_hall and (in_plant or checkpoint >= 1 or bool(config.get_value("run", "titan", false)))
 	active_power = Power.NONE
 	match config.get_value("run", "power", 0):
@@ -835,6 +908,14 @@ func _load_game() -> void:
 			if city.aqua:
 				active_power = Power.AQUA
 	best = maxi(_score(), int(config.get_value("run", "best", 0)))
+	# Older runs have no reliable damage history.
+	lost_heart = bool(config.get_value("ratings","lost",true))
+	full_run = bool(config.get_value("ratings","full",true))
+	var saved = config.get_value("ratings","stars",[])
+	for i in stars.size():
+		var finish: int = Atlas.START[i+1] if i+1<stars.size() else 38
+		var minimum := 1 if best>=finish else 0
+		stars[i] = clampi(int(saved[i]),minimum,3) if saved is Array and i<saved.size() else minimum
 	_restore_checkpoint()
 	if in_temple and config.get_value("run","time_solved",false):
 		temple.restore(checkpoint,true,true)
@@ -868,7 +949,7 @@ func _refresh_hud() -> void:
 	if atlas.visible:
 		var available: bool = best >= Atlas.START[atlas.selected]
 		location.text = "WELTKARTE    ·    II   Zurück"
-		caption.text = Atlas.NAMES[atlas.selected]
+		caption.text = Atlas.NAMES[atlas.selected] + "    ·    %d / 3 Sterne" % stars[atlas.selected]
 		orb_label.text = "Aktion startet diese Welt von vorn mit drei Herzen." if available else "Noch gesperrt. Schließe zuerst die vorige Welt ab."
 		if atlas.confirm:
 			orb_label.text = "Nochmal drücken ersetzt den aktuellen Lauf. II bricht ab."
@@ -977,7 +1058,14 @@ func _show_menu(finished: bool = false) -> void:
 	title.add_theme_font_size_override("font_size", 34)
 	panel_body.add_child(title)
 	var summary := Label.new()
-	summary.text = "Etappen  %d / 38     ·     Rekord  %d / 38     ·     Geheimnisse  %d / 3" % [_score(), best, (secrets & 1) + ((secrets >> 1) & 1) + (secrets >> 2)]
+	var total := 0
+	for rating in stars: total += rating
+	summary.text = "Etappen  %d / 38     ·     Rekord  %d / 38     ·     Sterne  %d / 27" % [_score(),best,total]
+	var found: bool = (secrets & SECRET_BITS[_world()]) != 0
+	if full_run:
+		summary.text += "\n%s   ·   %s   ·   Bestwert %d / 3" % ["Lauf %d / 3" % _rating() if finished else ("Max. 1 Stern" if lost_heart else "Ohne Verlust"), "Geheimnis gefunden" if found else "Geheimnis offen", stars[_world()]]
+	else:
+		summary.text += "\nFlutwelle im Training · keine neue Sternwertung"
 	var gold := 24.0 if in_city else (Skyway.GOLD if in_sky else EscapeRun.GOLD)
 	var silver := 30.0 if in_city else (Skyway.SILVER if in_sky else EscapeRun.SILVER)
 	if finished and (in_escape or in_sky or in_city):
@@ -1097,6 +1185,13 @@ func _draw() -> void:
 		for index in FUSES.size():
 			if not fuses[index]:
 				Art.orb(self, FUSES[index] + Vector2(0, sin(clock * 4.0 + index) * 6), clock, Art.GOLD)
+	if _seal_visible():
+		var seal: Array = SEALS[_world()]
+		var spot := Vector2(seal[1],325+sin(clock*3)*6)
+		draw_arc(spot,28,0,TAU,32,Art.GOLD if _near_seal() else Color(1,1,1,0.32),3)
+		Atlas.star(self,spot,21,Art.GOLD if _seal_ready() else Color(1,1,1,0.55))
+		if _near_seal():
+			_draw_power(spot-Vector2(0,94),seal[2],Art.GOLD,true)
 	if _secret_visible():
 		_heart(Vector2(62, 450 + 6*sin(clock*4)), Art.GOLD)
 	var swinging := swing_progress >= 0.0 or (in_escape and escape_run.flight >= 0) or (in_sky and skyway.flight >= 0 and skyway.route == 1)
