@@ -195,11 +195,11 @@ func _run() -> void:
 	_expect(saved.get_value("werkhof", "done", false), "Chapter completion is saved")
 
 	var updates: Node = game.updates
-	updates._accept_release({"tag_name": "v1.0.0"})
+	updates._accept_release({"tag_name": "v1.1.0"})
 	_expect(updates.state == "idle", "Current release is not offered")
-	updates._accept_release({"tag_name": "v1.1.0-nightly"})
+	updates._accept_release({"tag_name": "v1.2.0-nightly"})
 	_expect(updates.state == "idle", "Non-release tags are rejected")
-	updates._accept_release({"tag_name": "v1.0.1", "assets": [{"name": "MeiAnymen.apk", "size": 123}]})
+	updates._accept_release({"tag_name": "v1.1.1", "assets": [{"name": "MeiAnymen.apk", "size": 123}]})
 	_expect(updates.state == "available", "A newer release with the APK is offered")
 	game._enter_escape()
 	game.lives = 5
@@ -440,6 +440,7 @@ func _run() -> void:
 	_expect(not game.in_sky and game.sky_best > 0,"New adventure keeps sky record")
 	_expect(not game.in_factory and not game.factory.aero and game.best == 22,"New runs reset abilities")
 	await _guard_damage_test(game)
+	await _editor_test(game)
 	game.sound.stop()
 	await create_timer(0.35).timeout
 	print("Adventure test failures: ", failures)
@@ -1001,3 +1002,102 @@ func _passage(game: Node) -> void:
 		if game.keep.room==0: break
 		game._step(1.0/60,1)
 	_expect(game.keep.room==0,"Leave secret passage with heart")
+
+
+func _tap(game: Node,x: float,y: float) -> void:
+	var event := InputEventScreenTouch.new()
+	event.position = Vector2(x,y)
+	event.pressed = true
+	game._input(event)
+	event.pressed = false
+	game._input(event)
+
+
+func _cell(game: Node,index: int) -> void:
+	_tap(game,145+90*(index%12),165+90*(index/12))
+
+
+func _editor_test(game: Node) -> void:
+	var ed = game.editor
+	var story := FileAccess.get_file_as_string(game.SAVE_PATH)
+	var pos: Vector2 = game.player
+	var hearts: int = game.lives
+	game._show_menu()
+	game._open_editor()
+	await process_frame
+	await process_frame
+	_expect(game.editing and game.paused and not game.ui.visible,"Builder freezes story")
+	_expect(ed.problem()=="" and not ed.adjacent(11,12),"Example has a path and no row wrapping")
+	var original: Array = ed.cells.duplicate()
+	_tap(game,1170,40)
+	for i in [25,13,25,26,27]: _cell(game,i)
+	_expect(ed.testing and ed.hero==26 and ed.active==0 and ed.inventory==8,"Orb needs manual selection")
+	_tap(game,415,650)
+	for i in [27,28,29,30,31]: _cell(game,i)
+	_expect(ed.hero==30 and ed.active==3,"Closed door blocks the hero")
+	for i in [29,41,29,30,31,32]: _cell(game,i)
+	_expect(ed.hero==32 and ed.circuits==2,"Matching switch opens the door")
+	await process_frame
+	await process_frame
+	ed.ticks = 2.4
+	for i in 3: _cell(game,33)
+	_expect(ed.hearts==0 and ed.hero==32,"Three hot laser hits end the attempt")
+	_cell(game,31)
+	_expect(ed.hero==32,"No movement after game over")
+	_tap(game,1170,40)
+	_expect(ed.hero==24 and ed.inventory==0 and ed.hearts==3 and ed.circuits==0,"Restart resets attempt")
+	for i in [25,13,25,26]: _cell(game,i)
+	_tap(game,415,650)
+	for i in [27,28,29,41,29,30,31,32]: _cell(game,i)
+	ed.ticks = 0.1
+	for i in [33,34,35]: _cell(game,i)
+	_expect(ed.won and ed.cells==original,"Win the example without editing it")
+	_tap(game,80,40)
+	_tap(game,510,40)
+	_expect(ed.slot==1 and ed.cells!=original,"Independent blank slot")
+	_tap(game,100,650)
+	_cell(game,0)
+	_tap(game,240,650)
+	_cell(game,3)
+	_tap(game,375,650)
+	for i in [12,13,14,15,4]: _cell(game,i)
+	_tap(game,910,650)
+	_tap(game,570,650)
+	_cell(game,1)
+	_tap(game,770,650)
+	_tap(game,570,650)
+	_cell(game,2)
+	_tap(game,1170,40)
+	_expect(not ed.testing and ed.problem()!="","Switch behind own door rejected")
+	_tap(game,1160,650)
+	_cell(game,12)
+	_tap(game,770,650)
+	_tap(game,570,650)
+	_cell(game,12)
+	_expect(ed.problem()=="","Reachable second circuit unlocks route")
+	_tap(game,510,650)
+	_tap(game,1165,650)
+	_cell(game,12)
+	_tap(game,625,650)
+	_tap(game,1165,650)
+	_cell(game,1)
+	_expect(ed.cells[12]==48 and ed.cells[1]==58 and ed.problem()=="","Chronos orb and lock")
+	_cell(game,12)
+	_expect(ed.problem()!="","Inaccessible required power rejected")
+	_tap(game,690,40)
+	var built: Array = ed.cells.duplicate()
+	_tap(game,915,40)
+	_expect(ed.confirm and ed.cells==built,"Clear requires confirmation")
+	_tap(game,720,380)
+	_expect(ed.cells==ed.blank(),"Clear the current slot")
+	_tap(game,690,40)
+	_expect(ed.cells==built,"Undo restores the whole plan")
+	_tap(game,80,40)
+	_expect(not game.editing and game.ui.visible and game.paused,"Return to pause menu")
+	game._open_editor()
+	_expect(ed.slot==1 and ed.cells==built,"Persist last slot and tiles")
+	_tap(game,205,40)
+	_expect(ed.cells==original,"First slot unaffected")
+	_tap(game,80,40)
+	game._close_menu()
+	_expect(game.lives==hearts and game.player==pos and story==FileAccess.get_file_as_string(game.SAVE_PATH),"Testing leaves campaign untouched")

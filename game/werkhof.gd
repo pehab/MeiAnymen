@@ -88,6 +88,8 @@ var release_direction := false
 var hall_watch := Patrol.new(910,1110,4.0,Color("#5083ca"))
 var plant_watch := Patrol.new(2710,2920,3.3,Color("#398f94"))
 var gate_watch := Patrol.new(4530,4670,2.7,Color("#9a68ad"))
+var editor := preload("res://game/editor.gd").new()
+var editing := false
 const Atlas = preload("res://game/atlas.gd")
 var city := City.new()
 var atlas := Atlas.new()
@@ -216,7 +218,27 @@ func _style(fill: Color, outline: Color, radius: int) -> StyleBoxFlat:
 	return style
 
 
+func _open_editor() -> void:
+	if not editor.open():
+		var warning := AcceptDialog.new()
+		warning.dialog_text = "Die eigenen Level konnten nicht geladen werden."
+		ui.add_child(warning)
+		warning.close_requested.connect(warning.queue_free)
+		warning.confirmed.connect(warning.queue_free)
+		warning.popup_centered()
+		return
+	editing = true
+	ui.visible = false
+	queue_redraw()
+
+
 func _input(event: InputEvent) -> void:
+	if editing:
+		editor.handle(event,self)
+		if event is InputEventKey or event is InputEventScreenTouch or event is InputEventMouseButton:
+			get_viewport().set_input_as_handled()
+		queue_redraw()
+		return
 	if paused or recovery > 0:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
@@ -286,6 +308,11 @@ func _direction_at(point: Vector2) -> int:
 
 
 func _physics_process(delta: float) -> void:
+	if editing:
+		if editor.testing and not editor.won and editor.hearts>0:
+			editor.ticks+=delta
+			queue_redraw()
+		return
 	if paused:
 		return
 	clock += delta
@@ -1105,7 +1132,7 @@ func _show_menu(finished: bool = false) -> void:
 	panel.add_theme_stylebox_override("panel", _style(Color("#17283f"), Color("#70e1c4"), 32))
 	ui.add_child(panel)
 	panel_body = VBoxContainer.new()
-	panel_body.add_theme_constant_override("separation", 13)
+	panel_body.add_theme_constant_override("separation", 7)
 	panel.add_child(panel_body)
 	var title := Label.new()
 	title.text = "Funkelstadt gerettet!" if finished else ("Abenteuer beendet" if lives == 0 else "MeiAnymen")
@@ -1186,6 +1213,7 @@ func _show_menu(finished: bool = false) -> void:
 	if lives == 0:
 		_menu_button("Welt neu starten", _start_world.bind(_world()))
 	_menu_button("Weltkarte", _open_map)
+	_menu_button("Level-Editor", _open_editor)
 	if _world()==0 and lives>0:
 		_menu_button("Werkhof neu starten", _restart)
 	if OS.get_name() == "Android":
@@ -1224,6 +1252,9 @@ func _restart() -> void:
 
 
 func _draw() -> void:
+	if editing:
+		editor.draw(self)
+		return
 	if atlas.visible:
 		atlas.draw(self)
 		return

@@ -92,3 +92,15 @@ Suche mit Schatten und Aqua die beiden Seitengänge. Hinter jeder Wache wartet e
 Mit allen acht Kräften öffnet sich die Mitte der Halle. Löse die drei Schilde in der angezeigten Reihenfolge. Beim zweiten Schild geht es von rechts nach links. Ein Einsatz bei Rot oder mit der falschen Kraft kostet ein Herz. Geschaffte Schilde bleiben bis zum Ende des Versuchs erhalten.
 
 Die Festungsflucht startet mit der ersten Bewegung. Du hast 45 Sekunden für acht Tore. Wähle die angezeigte Kraft und nutze sie im markierten Bereich. Bei Zeitüberschreitung verlierst du ein Herz und beginnst die Flucht erneut. Nach dem letzten Herz startet die ganze Festung von vorn. Die Bestzeit bleibt gespeichert. Insgesamt gibt es jetzt 50 Etappen und 30 Sterne.
+
+## 1.1.0 · Level-Editor
+
+Öffne über die Pause den **Level-Editor**. Mit den Pfeilen oben wechselst du zwischen sechs lokalen Speicherplätzen. Level 1 enthält ein spielbares Beispiel. Die anderen fünf starten mit Start und Ziel. Jede Änderung wird auf diesem Gerät getrennt vom Abenteuer gespeichert.
+
+1. Wähle unten ein Bauteil und tippe auf ein Feld im Raster. Start und Ziel lassen sich so versetzen. Mehrere Felder können nacheinander gesetzt werden.
+2. Wähle für eine Kugel oder Sperre eine der acht Kräfte. Lege die Kugel so, dass man sie vor der Sperre einsammeln kann.
+3. Schalter öffnen alle Tore mit derselben Nummer. Es gibt drei unabhängige Schaltkreise. Eine Mauer versperrt den Weg dauerhaft.
+4. Über **Test** prüfst du, ob das Ziel erreichbar ist. Tippe auf benachbarte Felder oder nutze die Pfeiltasten. Wähle eine eingesammelte Kraft unten oder mit 1 bis 8, bevor du auf ihre Sperre gehst. Es ist immer nur eine Kraft aktiv.
+5. Betritt Laserfelder bei Grün. Bei Rot verlierst du ein Testherz. Mit **Neustart** beginnst du wieder mit drei Herzen. **Bauen** bringt dich zum unveränderten Entwurf zurück.
+
+Der Radierer entfernt ein Feld. „Leeren“ fragt zur Sicherheit nach. „Rückgängig“ stellt auch eine geleerte Strecke wieder her, solange derselbe Speicherplatz geöffnet bleibt. Zum Spielen einfach das Gerät weitergeben. Die eigenen Level werden nicht zwischen Geräten synchronisiert.

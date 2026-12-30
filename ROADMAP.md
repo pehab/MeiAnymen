@@ -54,4 +54,4 @@ Anymen holt acht gestohlene Kräfte in vier Prüfungspaaren zurück. Zwei bewach
 
 ## 1.1.0 · Level-Editor
 
-Die Kinder bauen eigene Rätsel füreinander. Start, Ziel, Kraftkugeln, Schalter und Hindernisse platzieren und die Strecke direkt ausprobieren.
+Sechs lokale Speicherplätze mit einem Beispiel. Auf einem Raster von 12 × 5 Feldern bauen die Kinder Wege mit Start, Ziel, Mauern, acht Kraftkugeln und passenden Sperren, drei nummerierten Schaltkreisen und Lasern. Der Editor prüft die Erreichbarkeit vor dem Probespiel. Testherzen und Abenteuer bleiben getrennt.
