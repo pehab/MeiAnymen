@@ -50,7 +50,7 @@ Jede Entdeckung kostet ein Herz und zählt für die Sternwertung. Nach dem letzt
 
 ## 1.0.0 · Die Festung des Kraftdiebs
 
-Anymen verliert alle acht Kräfte und holt sie sich in acht Prüfungen zurück. Die Reihenfolge ist teilweise frei. Geheimgänge und Extraleben belohnen Erkundung. Ein mehrstufiger Endgegner verlangt alle Fähigkeiten, anschließend folgt das letzte große Speedlevel.
+Anymen holt acht gestohlene Kräfte in vier Prüfungspaaren zurück. Zwei bewachte Geheimgänge führen zu Extraleben. Alle Kräfte werden an drei Schilden des Kraftdiebs und in der abschließenden Festungsflucht gebraucht. Die zehnte Welt schließt das Abenteuer mit insgesamt 50 Etappen und 30 Sternen ab.
 
 ## 1.1.0 · Level-Editor
 

@@ -1,10 +1,10 @@
 extends RefCounted
 
 const Art = preload("res://game/art.gd")
-const NAMES := ["Werkhof","Maschinenhalle","Kraftwerk","Die Flucht","Fabrik und Labor","Wolkenlauf","Gärten","Versunkene Stadt","Tempel der Zeit"]
-const START := [0,5,10,15,16,21,22,27,33]
+const NAMES := ["Werkhof","Maschinenhalle","Kraftwerk","Die Flucht","Fabrik und Labor","Wolkenlauf","Gärten","Versunkene Stadt","Tempel der Zeit","Festung"]
+const START := [0,5,10,15,16,21,22,27,33,38]
 const POINTS := [Vector2(130,261),Vector2(385,261),Vector2(640,261),Vector2(895,261),Vector2(1150,261),
-	Vector2(1100,480),Vector2(790,480),Vector2(480,480),Vector2(158,480)]
+	Vector2(1150,480),Vector2(895,480),Vector2(640,480),Vector2(385,480),Vector2(130,480)]
 var visible := false
 var confirm := false
 var selected := 0

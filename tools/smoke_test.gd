@@ -195,11 +195,11 @@ func _run() -> void:
 	_expect(saved.get_value("werkhof", "done", false), "Chapter completion is saved")
 
 	var updates: Node = game.updates
-	updates._accept_release({"tag_name": "v0.9.3"})
+	updates._accept_release({"tag_name": "v1.0.0"})
 	_expect(updates.state == "idle", "Current release is not offered")
-	updates._accept_release({"tag_name": "v0.10.0-nightly"})
+	updates._accept_release({"tag_name": "v1.1.0-nightly"})
 	_expect(updates.state == "idle", "Non-release tags are rejected")
-	updates._accept_release({"tag_name": "v0.9.4", "assets": [{"name": "MeiAnymen.apk", "size": 123}]})
+	updates._accept_release({"tag_name": "v1.0.1", "assets": [{"name": "MeiAnymen.apk", "size": 123}]})
 	_expect(updates.state == "available", "A newer release with the APK is offered")
 	game._enter_escape()
 	game.lives = 5
@@ -610,7 +610,7 @@ func _garden_test(game: Node) -> void:
 	_expect(game.in_gardens and game.done and game.sky_best==best,"Garden finish and sky record persist")
 	await _city_test(game)
 	game._restart()
-	_expect(not game.in_gardens and game.best==38,"Restart retains temple record")
+	_expect(not game.in_gardens and game.best==50,"Restart retains fortress record")
 
 
 func _city_next(game: Node, stage: int) -> void:
@@ -733,6 +733,11 @@ func _city_test(game: Node) -> void:
 	_expect(game.stars[7]==1,"Flood replay cannot bypass the rest of the city")
 	await _temple_test(game)
 	_expect(game.stars[8]==3,"Room retry keeps the secret and clean run")
+	var remaining: int = game.lives
+	game._enter_keep()
+	_expect(game.in_keep and game.lives==remaining and game.active_power==0,"Temple hands off hearts but no powers")
+	game._load_game()
+	_expect(game.in_keep and game.keep.mask==0 and game.best==38,"Keep entry reloads")
 	game._start_world(8)
 	game._lose_life()
 	game._load_game()
@@ -748,6 +753,7 @@ func _city_test(game: Node) -> void:
 	for i in 9:
 		game._start_world(i)
 		_expect(game._world()==i and game.lives==3 and game.best==38,"Map start %d" % i)
+	await _keep_test(game)
 
 
 func _next_temple(game: Node, stage: int) -> void:
@@ -879,3 +885,119 @@ func _guard_damage_test(game: Node) -> void:
 		_expect(game.lives==0 and game.paused,"Third sighting ends the run")
 		game._start_world(game._world())
 		_expect(game._world()==world and game.checkpoint==0 and game.lives==3 and not game.lost_heart,"Restart the same world with three hearts")
+
+
+func _go(game: Node,x: float) -> void:
+	if game.player.x<x: _walk_to(game,x)
+	else: _back_to(game,x)
+
+
+func _keep_test(game: Node) -> void:
+	game._start_world(9)
+	var f = game.keep
+	game._select_power(8)
+	_expect(game.in_keep and game.active_power==0 and not f.available(3),"Thief locks the powers")
+	await process_frame
+	await process_frame
+	for k in [2,1,4,3,5,6,8,7]:
+		_go(game,185+(k-1)*130)
+		game._use_power()
+		_expect(f.room==k,"Enter trial %d" % k)
+		await process_frame
+		await process_frame
+		if k>2: game._handle_press(game.POWER_KEYS[k-3],0)
+		if k<=2:
+			for pad in f.ORDER[k-1]:
+				_go(game,f.PADS[pad])
+				game._use_power()
+		elif k<=4:
+			for i in 4:
+				_go(game,f.PADS[i])
+				for frame in 260:
+					if f.dial(i)==f.HANDS[k-3][i]: break
+					game._step(1.0/60,0)
+				game._use_power()
+		elif k<=6:
+			for pass_index in 5:
+				for i in 4:
+					if f.room==0: break
+					if f.tiles[i]>f.tiles[i+1]:
+						_go(game,f.PADS[i])
+						game._use_power()
+		else:
+			for i in ([0,3] if k==7 else [1,2,3]):
+				_go(game,f.PADS[i])
+				game._use_power()
+		_expect(f.room==0 and f.owns(k) and game.active_power!=k,"Manual recovery %d" % k)
+		if k==5:
+			_garden_action(game,50,5)
+			await _passage(game)
+			game._load_game()
+			_expect(f.count()==5 and game.active_power==5 and game.lives==4,"Keep save and first passage")
+			_garden_action(game,50,5)
+			_expect(game.lives==4,"Hidden heart cannot be farmed")
+	_garden_action(game,1230,7)
+	await _passage(game)
+	_expect(game.lives==5 and f.mask==255,"Two passages and all powers")
+	_go(game,640)
+	game._use_power()
+	for stage in 3:
+		_go(game,640)
+		await process_frame
+		await process_frame
+		if stage==1:
+			game._select_power(1)
+			game._use_power()
+			_expect(game.lives==4 and f.phase==1,"Wrong shield power costs a heart")
+			game._load_game()
+			_go(game,640)
+		for power in [[1,2],[5,4,3],[6,7,8]][stage]:
+			for frame in 100:
+				if not f.shield(): break
+				game._step(1.0/60,0)
+			game._select_power(power)
+			game._use_power()
+		_expect(f.phase==stage+1,"Shield phase %d" % stage)
+	game._step(1,0)
+	_expect(f.elapsed==0,"Clock waits for first step")
+	game._step(0.1,1)
+	game._show_menu()
+	game._step(46,1)
+	_expect(f.elapsed<1,"Final clock pauses")
+	game._close_menu()
+	for frame in 2800: game._step(1.0/60,0)
+	_expect(game.lives==3 and f.elapsed==0 and f.phase==3,"Timeout resets just the escape")
+	for i in 8:
+		_walk_to(game,f.gate(i)-200)
+		await process_frame
+		game._select_power(f.RUN[i])
+		game._use_power()
+		_expect(f.moves==i+1,"Escape gate %d" % i)
+	_walk_to(game,f.END)
+	_expect(game.done and game.paused and game.stars[9]==1 and game.best==50,"Complete entire adventure")
+	game._load_game()
+	_expect(game.done and game.in_keep and f.record>0 and f.record==f.last,"Final record survives reload")
+	game._start_world(9)
+	game.lives = 1
+	f.mask = 255
+	f.room = 9
+	game.player.x = 640
+	game._select_power(1)
+	game._use_power()
+	_expect(game.paused and game.lives==0,"Red shield takes the last heart")
+	game._start_world(9)
+	_expect(game.lives==3 and f.mask==0 and f.phase==0 and game.active_power==0 and f.record>0,"Restart clears powers but retains best time")
+
+
+func _passage(game: Node) -> void:
+	_expect(game.keep.room>=10,"Secret passage opened")
+	_walk_to(game,450)
+	await process_frame
+	await process_frame
+	for i in 200:
+		if not game.keep.sentry.watching(): break
+		game._step(1.0/60,0)
+	for i in 170:
+		if game.keep.room==0: break
+		game._step(1.0/60,1)
+	_expect(game.keep.room==0,"Leave secret passage with heart")
