@@ -34,7 +34,7 @@ Aqua ermöglicht Schwimmen, Tauchen, Atmen und Wassersteuerung. Die Kinder nutze
 
 ## 0.9.0 · Der Tempel der Zeit
 
-Chronos hält einzelne Objekte an und spult ihre Bewegung zurück. Fallende Plattformen im richtigen Moment stoppen, Brücken wiederherstellen, Pendel koordinieren und Türen offen halten. Spätere Rätsel zeigen erst mehrere Schritte nach einer Entscheidung, ob die gewählte Lösung funktioniert. Ein Neustart des Rätsels bleibt möglich.
+Fünf Etappen führen vom Zeitlift über die Brücke der Erinnerung, die drei Pendel und das Sandtor zum Uhrwerk. Chronos stoppt einzelne Objekte und spult Bewegungen zurück. Im Finale zeigt sich erst nach zwei Volt-Impulsen, ob die richtige Uhr angehalten wurde. Ein Fehlversuch lässt sich zurückspulen oder am Kontrollpunkt wiederholen.
 
 ## 0.9.1 · Sterne und Geheimnisse
 
