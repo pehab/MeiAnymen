@@ -195,11 +195,11 @@ func _run() -> void:
 	_expect(saved.get_value("werkhof", "done", false), "Chapter completion is saved")
 
 	var updates: Node = game.updates
-	updates._accept_release({"tag_name": "v1.1.0"})
+	updates._accept_release({"tag_name": "v1.2.0"})
 	_expect(updates.state == "idle", "Current release is not offered")
-	updates._accept_release({"tag_name": "v1.2.0-nightly"})
+	updates._accept_release({"tag_name": "v1.3.0-nightly"})
 	_expect(updates.state == "idle", "Non-release tags are rejected")
-	updates._accept_release({"tag_name": "v1.1.1", "assets": [{"name": "MeiAnymen.apk", "size": 123}]})
+	updates._accept_release({"tag_name": "v1.2.1", "assets": [{"name": "MeiAnymen.apk", "size": 123}]})
 	_expect(updates.state == "available", "A newer release with the APK is offered")
 	game._enter_escape()
 	game.lives = 5
@@ -1098,6 +1098,79 @@ func _editor_test(game: Node) -> void:
 	_expect(ed.slot==1 and ed.cells==built,"Persist last slot and tiles")
 	_tap(game,205,40)
 	_expect(ed.cells==original,"First slot unaffected")
+	await _share_test(game)
 	_tap(game,80,40)
 	game._close_menu()
 	_expect(game.lives==hearts and game.player==pos and story==FileAccess.get_file_as_string(game.SAVE_PATH),"Testing leaves campaign untouched")
+
+
+func _share_test(game: Node) -> void:
+	var ed = game.editor
+	var other = preload("res://game/editor.gd").new()
+	other.cells = other.blank()
+	other.cells[25] = 43
+	other.cells[26] = 53
+	var original: Array = ed.cells.duplicate()
+	var saved := FileAccess.get_file_as_string(ed.PATH)
+	var tx = other.share
+	var rx = ed.share
+	var value: String = tx.encode(other.cells)
+	_expect(rx.decode(value,ed)==other.cells,"Code round trip")
+	_expect(rx.decode(value+"!",ed).is_empty() and rx.decode(value.replace("MA1","MA2"),ed).is_empty(),"Reject invalid length and version")
+	var corrupt := value.left(92)+("0" if value[-1]!="0" else "1")
+	_expect(rx.decode(corrupt,ed).is_empty(),"Reject corrupted code")
+	for bad in [10,20,99,59,71]:
+		var broken: Array = other.cells.duplicate()
+		broken[25] = bad
+		if bad==71:
+			for i in [2,14,38,50]: broken[i] = 30
+		_expect(rx.decode(tx.encode(broken),ed).is_empty(),"Reject invalid or impossible tiles %d" % bad)
+	_tap(game,1000,45)
+	_expect(rx.state==rx.MENU,"Touch opens sharing")
+	await process_frame
+	await process_frame
+	_tap(game,858,320)
+	tx.menu()
+	tx.press(Vector2(400,300),other)
+	_expect(tx.peer.is_bound() and rx.peer.is_bound(),"UDP peers bind")
+	if not tx.peer.is_bound() or not rx.peer.is_bound():
+		tx.stop()
+		rx.stop()
+		return
+	for i in 45:
+		rx.update(0.1,ed,"127.0.0.1")
+		tx.update(0.1,other)
+		if not tx.nearby.is_empty(): break
+		await process_frame
+	_expect(tx.nearby.has(rx.ticket) and rx.state==rx.LISTEN,"Discover receiver without sending tiles")
+	tx.press(Vector2(600,235),other)
+	for i in 45:
+		tx.update(0.1,other)
+		rx.update(0.1,ed,"127.0.0.1")
+		if tx.state==tx.MENU: break
+		await process_frame
+	_expect(tx.state==tx.MENU and tx.message.begins_with("Angekommen") and rx.state==rx.PREVIEW,"UDP send and acknowledgement")
+	_expect(ed.cells==other.cells and FileAccess.get_file_as_string(ed.PATH)==saved,"Preview does not write")
+	await process_frame
+	await process_frame
+	_tap(game,1150,40)
+	_cell(game,25)
+	_expect(ed.testing and ed.inventory==8,"Test received level")
+	_tap(game,70,42)
+	_tap(game,350,630)
+	_expect(rx.state==rx.CLOSED and ed.cells==original and not rx.peer.is_bound(),"Discard keeps draft and closes listener")
+	rx.menu()
+	_expect(rx.preview(value,ed),"Code import")
+	_tap(game,880,640)
+	_expect(rx.state==rx.REPLACE and FileAccess.get_file_as_string(ed.PATH)==saved,"Require overwrite confirmation")
+	_tap(game,310,640)
+	_expect(rx.state==rx.PREVIEW,"Cancel overwrite returns to preview")
+	_tap(game,820,640)
+	_tap(game,820,640)
+	_expect(rx.state==rx.CLOSED and ed.cells==other.cells,"Accept received layout")
+	_tap(game,650,40)
+	_expect(ed.cells==original,"Undo restores previous level")
+	rx.start(true)
+	rx.update(91,ed,"127.0.0.1")
+	_expect(rx.state==rx.MENU and not rx.peer.is_bound(),"Discovery timeout closes peer")
+	_tap(game,90,45)

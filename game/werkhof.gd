@@ -278,6 +278,12 @@ func _input(event: InputEvent) -> void:
 
 func _notification(what: int) -> void:
 	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]:
+		if editing and editor.share.peer.is_bound():
+			if editor.share.state in [editor.share.PREVIEW,editor.share.REPLACE]:
+				editor.share.stop()
+			else:
+				editor.share.menu("WLAN-Teilen angehalten. Starte es erneut.")
+			queue_redraw()
 		touches.clear()
 		mouse_direction = 0
 		if is_node_ready() and not paused and not falling:
@@ -309,6 +315,9 @@ func _direction_at(point: Vector2) -> int:
 
 func _physics_process(delta: float) -> void:
 	if editing:
+		if editor.share.peer.is_bound():
+			editor.share.update(delta,editor)
+			queue_redraw()
 		if editor.testing and not editor.won and editor.hearts>0:
 			editor.ticks+=delta
 			queue_redraw()
