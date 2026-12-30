@@ -4,7 +4,7 @@ Kindgerechtes 2D-Rätselabenteuer. Im Werkhof trifft Anymen Seilfunke, sammelt d
 
 ## Spielen
 
-Auf Android im Querformat mit den beiden Pfeilen laufen. Kraftkugeln schalten Fähigkeiten frei. Unten rechts die gewünschte Kraft antippen (Tastatur 1 bis 7 für Faden, Titan, Frost, Volt, Schatten, Aero und Aqua), dann mit dem runden Aktionsknopf einsetzen. Nur die hell hinterlegte Kraft mit dem Pfeil ist aktiv. Die Auswahl bleibt bis zum Wechsel gespeichert. Am PC funktionieren Pfeiltasten oder A/D sowie Leertaste oder E. Die letzten sicheren Landepunkte werden lokal gespeichert.
+Auf Android im Querformat mit den beiden Pfeilen laufen. Kraftkugeln schalten Fähigkeiten frei. Unten rechts die gewünschte Kraft antippen (Tastatur 1 bis 8 für Faden, Titan, Frost, Volt, Schatten, Aero, Aqua und Chronos), dann mit dem runden Aktionsknopf einsetzen. Nur die hell hinterlegte Kraft mit dem Pfeil ist aktiv. Die Auswahl bleibt bis zum Wechsel gespeichert. Am PC funktionieren Pfeiltasten oder A/D sowie Leertaste oder E. Die letzten sicheren Landepunkte werden lokal gespeichert.
 
 ## Android-Build
 
@@ -58,3 +58,9 @@ Im Pausenmenü „Weltkarte“ öffnen. Mit den Pfeilen laufen oder eine Station
 Nach den Gärten geht es direkt in die Stadt. Aqua wie jede Kraft von Hand auswählen. Die Aktionstaste wechselt in der Tauchschule und in den Korallengängen zwischen zwei Schwimmhöhen. Ohne Aqua bleiben unter Wasser zwölf Sekunden Luft. Im Pumpwerk vor dem Betreten des Wassers auf die Blitze achten. In der Rettungsstation reichen die Ladungen für drei Geräte. Titan kann die Auswahl links zurücksetzen.
 
 Vor der Flutwelle beginnt die Zeit mit dem ersten Schritt. Der grüne Balken zeigt den Weg zum Boot, der blaue die Welle. Gold gibt es bis 24 Sekunden, Silber bis 30 und Bronze für jede spätere Rettung. Die Bestzeit bleibt gespeichert.
+
+## 0.9.0 · Tempel der Zeit
+
+Nach der Flutwelle öffnet sich die neunte Station auf der Weltkarte. Im Tempel die Kugel einsammeln, Chronos auswählen und die Aktionstaste drücken. Ein zweiter Druck löst einen zu früh gestoppten Lift oder ein Pendel wieder. Die goldenen Ringe zeigen, wo die Pendel anhalten sollen.
+
+Der Haftfaden löst die Brücke und öffnet das Sandtor. Im Uhrwerk hält Chronos eine Uhr an. Überlege vor den beiden Volt-Impulsen, wo die freien Zeiger landen. Bei einem Fehlversuch spult Chronos die beiden Schritte zurück. „Ab Kontrollpunkt“ setzt das aktuelle Rätsel ohne Herzverlust zurück.

@@ -184,11 +184,11 @@ func _run() -> void:
 	_expect(saved.get_value("werkhof", "done", false), "Chapter completion is saved")
 
 	var updates: Node = game.updates
-	updates._accept_release({"tag_name": "v0.8.0"})
+	updates._accept_release({"tag_name": "v0.9.0"})
 	_expect(updates.state == "idle", "Current release is not offered")
-	updates._accept_release({"tag_name": "v0.9.0-nightly"})
+	updates._accept_release({"tag_name": "v0.10.0-nightly"})
 	_expect(updates.state == "idle", "Non-release tags are rejected")
-	updates._accept_release({"tag_name": "v0.8.1", "assets": [{"name": "MeiAnymen.apk", "size": 123}]})
+	updates._accept_release({"tag_name": "v0.9.1", "assets": [{"name": "MeiAnymen.apk", "size": 123}]})
 	_expect(updates.state == "available", "A newer release with the APK is offered")
 	game._enter_escape()
 	game.lives = 5
@@ -595,7 +595,7 @@ func _garden_test(game: Node) -> void:
 	_expect(game.in_gardens and game.done and game.sky_best==best,"Garden finish and sky record persist")
 	await _city_test(game)
 	game._restart()
-	_expect(not game.in_gardens and game.best==33,"Restart retains city record")
+	_expect(not game.in_gardens and game.best==38,"Restart retains temple record")
 
 
 func _city_next(game: Node, stage: int) -> void:
@@ -709,6 +709,71 @@ func _city_test(game: Node) -> void:
 	_expect(game.done and game.paused and game.flood_best>0 and game.best==33,"Wave escape and personal record")
 	game._load_game()
 	_expect(game.done and game.in_city and game.flood_last==game.flood_best,"Rescue saved")
-	for i in 8:
+	await _temple_test(game)
+	for i in 9:
 		game._start_world(i)
-		_expect(game._world()==i and game.lives==3 and game.best==33,"Map start %d" % i)
+		_expect(game._world()==i and game.lives==3 and game.best==38,"Map start %d" % i)
+
+
+func _next_temple(game: Node, stage: int) -> void:
+	_expect(game.temple.solved,"Temple puzzle %d solved" % stage)
+	for frame in 300:
+		if game.checkpoint!=stage or game.done: break
+		game._step(1.0/60,1)
+	_expect(game.checkpoint==stage+1 or game.done,"Temple exit %d" % stage)
+
+
+func _temple_test(game: Node) -> void:
+	var k = game.Power
+	var hearts: int = game.lives
+	game._enter_temple()
+	game._select_power(k.CHRONOS)
+	_expect(game.active_power!=k.CHRONOS,"Chronos locked")
+	_walk_to(game,420)
+	_expect(game.temple.unlocked and game.active_power!=k.CHRONOS,"Manual unlock")
+	game._handle_press(game.POWER_KEYS[7],0)
+	_expect(game.active_power==k.CHRONOS,"Touch selects Chronos")
+	game._use_power()
+	_expect(game.temple.held[0] and not game.temple.solved,"Early stop")
+	game._use_power()
+	for frame in 300:
+		if absf(game.temple.lift_y()-550)<25: break
+		game._step(1.0/60,0)
+	game._use_power()
+	game._load_game()
+	_expect(game.in_temple and game.active_power==k.CHRONOS and game.city.aqua,"Temple save")
+	_next_temple(game,0)
+	_garden_action(game,280,k.THREAD)
+	_garden_action(game,400,k.CHRONOS)
+	for frame in 110: game._step(1.0/60,0)
+	_next_temple(game,1)
+	for i in 3:
+		_walk_to(game,game.temple.CENTERS[i])
+		for frame in 300:
+			if game.temple.aligned(i): break
+			game._step(1.0/60,0)
+		game._use_power()
+		await process_frame
+	_next_temple(game,2)
+	_garden_action(game,280,k.THREAD)
+	for frame in 340: game._step(1.0/60,0)
+	_expect(game.temple.door==0 and not game.temple.solved,"Door closes without Chronos")
+	_garden_action(game,280,k.THREAD)
+	_garden_action(game,650,k.CHRONOS)
+	_next_temple(game,3)
+	_garden_action(game,287,k.CHRONOS)
+	game._retry()
+	_expect(game.temple.choice==-1 and game.checkpoint==4,"Reset only the current room")
+	for x in [287,560]:
+		_garden_action(game,x,k.CHRONOS)
+		for j in 2:
+			_garden_action(game,990,k.VOLT)
+			for frame in 40: game._step(1.0/60,0)
+			_expect(game.temple.solved==(j==1 and x==560),"Clock evaluation after two impulses")
+		if x==287:
+			_garden_action(game,990,k.CHRONOS)
+			for frame in 65: game._step(1.0/60,0)
+			_expect(game.temple.steps==0 and game.temple.choice==-1,"Rewind both impulses")
+	_next_temple(game,4)
+	game._load_game()
+	_expect(game.done and game.paused and game.lives==hearts and game.best==38,"Temple completion saved")

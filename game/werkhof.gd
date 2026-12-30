@@ -35,8 +35,8 @@ var clock := 0.0
 var moving := false
 var falling := false
 var met_hero := false
-enum Power { NONE, THREAD, TITAN, FROST, VOLT, SHADOW, AERO, AQUA }
-const POWER_KEYS := [Vector2(942, 632), Vector2(1062, 632), Vector2(702, 632), Vector2(822, 632), Vector2(462, 632), Vector2(582, 632), Vector2(342, 632)]
+enum Power { NONE, THREAD, TITAN, FROST, VOLT, SHADOW, AERO, AQUA, CHRONOS }
+const POWER_KEYS := [Vector2(942, 632), Vector2(1050, 632), Vector2(726, 632), Vector2(834, 632), Vector2(510, 632), Vector2(618, 632), Vector2(402, 632), Vector2(294, 632)]
 var active_power := Power.NONE
 var wrong_power := 0.0
 var has_thread := false
@@ -76,6 +76,9 @@ var in_sky := false
 const Gardens = preload("res://game/gardens.gd")
 var gardens := Gardens.new()
 var in_gardens := false
+const Temple = preload("res://game/temple.gd")
+var temple := Temple.new()
+var in_temple := false
 const City = preload("res://game/city.gd")
 const Atlas = preload("res://game/atlas.gd")
 var city := City.new()
@@ -179,6 +182,8 @@ func _input(event: InputEvent) -> void:
 			_select_power(Power.AERO)
 		elif event.keycode == KEY_7:
 			_select_power(Power.AQUA)
+		elif event.keycode == KEY_8:
+			_select_power(Power.CHRONOS)
 		elif event.keycode == KEY_ESCAPE:
 			_show_menu()
 	elif event is InputEventScreenTouch:
@@ -208,8 +213,8 @@ func _handle_press(point: Vector2, index: int) -> void:
 		atlas.pick(point)
 		return
 	for i in POWER_KEYS.size():
-		if point.distance_to(POWER_KEYS[i]) <= 57:
-			_select_power([Power.THREAD, Power.TITAN, Power.FROST, Power.VOLT, Power.SHADOW, Power.AERO, Power.AQUA][i])
+		if point.distance_to(POWER_KEYS[i]) <= 53:
+			_select_power([Power.THREAD, Power.TITAN, Power.FROST, Power.VOLT, Power.SHADOW, Power.AERO, Power.AQUA, Power.CHRONOS][i])
 			return
 	if point.distance_to(Vector2(1195, 632)) <= 67:
 		_use_power()
@@ -243,6 +248,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _world() -> int:
+	if in_temple: return 8
 	if in_city: return 7
 	if in_gardens: return 6
 	if in_sky: return 5
@@ -272,6 +278,8 @@ func _start_world(index: int) -> void:
 	in_sky = index == 5
 	in_gardens = index == 6
 	in_city = index == 7
+	in_temple = index == 8
+	temple = Temple.new()
 	hall.strong = index >= 2
 	plant = preload("res://game/plant.gd").new()
 	plant.frost = index >= 3
@@ -283,6 +291,7 @@ func _start_world(index: int) -> void:
 	escape_run = EscapeRun.new()
 	skyway = Skyway.new()
 	city = City.new()
+	city.aqua = in_temple
 	checkpoint = 4 if in_escape or in_sky else 0
 	active_power = Power.NONE
 	secrets = 0
@@ -302,6 +311,17 @@ func _start_world(index: int) -> void:
 
 
 func _replay_flood() -> void:
+	done = false
+	_respawn()
+	_save_game()
+	_close_menu()
+
+
+func _enter_temple() -> void:
+	in_city = false
+	in_temple = true
+	temple = Temple.new()
+	checkpoint = 0
 	done = false
 	_respawn()
 	_save_game()
@@ -361,6 +381,7 @@ func _enter_escape() -> void:
 
 
 func _camera_target() -> float:
+	if in_temple: return 0.0
 	if in_city:
 		return clampf(player.x-395,0,5170) if checkpoint==5 else 0.0
 	if in_gardens: return 0.0
@@ -403,6 +424,8 @@ func _step(delta: float, direction: float) -> void:
 		player.y += 690.0 * delta
 		if player.y > 770.0:
 			_respawn()
+	elif in_temple:
+		temple.step(self,delta,direction)
 	elif in_city:
 		city.step(self,delta,direction)
 	elif in_gardens:
@@ -499,7 +522,8 @@ func _find_target() -> int:
 
 
 func _select_power(power: Power) -> void:
-	if atlas.visible or (power == Power.AQUA and not (in_city and city.aqua)): return
+	if atlas.visible or (power == Power.AQUA and not city.aqua): return
+	if power == Power.CHRONOS and not (in_temple and temple.unlocked): return
 	if in_sky and skyway.flight >= 0: return
 	if paused or falling or swing_progress >= 0 or recovery > 0 or not has_thread or (in_escape and escape_run.flight >= 0) or (in_factory and factory.glide >= 0):
 		return
@@ -525,6 +549,7 @@ func _select_power(power: Power) -> void:
 func _active_target() -> int:
 	if falling or done or recovery > 0:
 		return -1
+	if in_temple: return temple.target(self)
 	if in_city: return city.target(self)
 	if in_gardens: return gardens.target(self)
 	if in_sky: return skyway.target(self)
@@ -553,6 +578,9 @@ func _use_power() -> void:
 	if _active_target() < 0:
 		if in_hall and not in_plant and hall.target(player.x, active_power != Power.TITAN) >= 0:
 			wrong_power = 1.2
+		return
+	if in_temple:
+		temple.use_power(self)
 		return
 	if in_city:
 		city.use_power(self)
@@ -643,7 +671,12 @@ func _lose_life() -> void:
 func _respawn() -> void:
 	if falling or (in_hall and not in_plant and player.x > 4350):
 		recovery = 0.65
-	if in_city:
+	if in_temple:
+		var learned := temple.unlocked
+		temple = Temple.new()
+		temple.restore(checkpoint,learned,done)
+		player = Vector2(1150 if done else 130,GROUND)
+	elif in_city:
 		var unlocked := city.aqua or checkpoint > 0
 		city = City.new()
 		city.aqua = unlocked
@@ -696,6 +729,9 @@ func _respawn() -> void:
 func _save_game() -> void:
 	var config := ConfigFile.new()
 	best = maxi(best, _score())
+	config.set_value("run","temple",in_temple)
+	config.set_value("run","chronos",in_temple and temple.unlocked)
+	config.set_value("run","time_solved",in_temple and temple.solved)
 	config.set_value("run","city",in_city)
 	config.set_value("run","aqua",in_city and city.aqua)
 	config.set_value("flood","best",flood_best)
@@ -740,7 +776,11 @@ func _load_game() -> void:
 	in_sky = in_factory and bool(config.get_value("run","sky",false))
 	in_gardens = in_factory and bool(config.get_value("run","gardens",false))
 	in_city = in_factory and bool(config.get_value("run","city",false))
+	in_temple = in_factory and bool(config.get_value("run","temple",false))
+	temple = Temple.new()
+	temple.unlocked = in_temple and (checkpoint>0 or bool(config.get_value("run","chronos",false)))
 	city = City.new()
+	city.aqua = in_temple
 	if in_city:
 		checkpoint = clampi(int(config.get_value("werkhof","checkpoint",0)),0,5)
 		city.aqua = checkpoint > 0 or bool(config.get_value("run","aqua",false))
@@ -749,8 +789,8 @@ func _load_game() -> void:
 	sky_best = float(config.get_value("sky","record",0.0))
 	sky_last = float(config.get_value("sky","last",0.0))
 	factory = Factory.new()
-	factory.shade = in_factory and (in_city or in_gardens or checkpoint >= 1 or bool(config.get_value("run","shade",false)))
-	factory.aero = in_factory and (in_city or in_gardens or checkpoint >= 2 or bool(config.get_value("run","aero",false)))
+	factory.shade = in_factory and (in_temple or in_city or in_gardens or checkpoint >= 1 or bool(config.get_value("run","shade",false)))
+	factory.aero = in_factory and (in_temple or in_city or in_gardens or checkpoint >= 2 or bool(config.get_value("run","aero",false)))
 	if done and in_plant and not in_escape and not in_factory:
 		done = false
 		in_escape = true
@@ -788,11 +828,16 @@ func _load_game() -> void:
 		Power.AERO:
 			if factory.aero:
 				active_power = Power.AERO
+		Power.CHRONOS:
+			if temple.unlocked:
+				active_power = Power.CHRONOS
 		Power.AQUA:
 			if city.aqua:
 				active_power = Power.AQUA
 	best = maxi(_score(), int(config.get_value("run", "best", 0)))
 	_restore_checkpoint()
+	if in_temple and config.get_value("run","time_solved",false):
+		temple.restore(checkpoint,true,true)
 	if in_gardens and config.get_value("run","bloom",false):
 		gardens.reset(checkpoint,true)
 
@@ -808,6 +853,7 @@ func _restore_checkpoint() -> void:
 
 
 func _score() -> int:
+	if in_temple: return 38 if done else 33+checkpoint
 	if in_city: return 33 if done else 27+checkpoint
 	if in_gardens: return 27 if done else 22+checkpoint
 	if in_sky: return 22 if done else 21
@@ -833,8 +879,12 @@ func _refresh_hud() -> void:
 	location.text = "FUNKELSTADT  /  " + ("KRAFTWERK" if in_plant else ("MASCHINENHALLE" if in_hall else "WERKHOF"))
 	action.modulate = Color.WHITE if marked >= 0 else Color(1, 1, 1, 0.6)
 	action.text = "◎" if in_plant else "»" if in_hall and marked in [0,1] else ("«" if in_hall and marked == 2 else "◎")
-	orb_label.text = ["", "Aktiv · Haftfaden", "Aktiv · Titankraft", "Aktiv · Frost", "Aktiv · Volt", "Aktiv · Schatten", "Aktiv · Aero","Aktiv · Aqua"][active_power]
+	orb_label.text = ["", "Aktiv · Haftfaden", "Aktiv · Titankraft", "Aktiv · Frost", "Aktiv · Volt", "Aktiv · Schatten", "Aktiv · Aero","Aktiv · Aqua","Aktiv · Chronos"][active_power]
 	orb_label.modulate = Art.GOLD if active_power == Power.TITAN else Color.WHITE
+	if in_temple:
+		location.text = "TEMPEL DER ZEIT   ·   %d / 5   ·   %s" % [checkpoint+1,Temple.NAMES[checkpoint]]
+		caption.text = temple.hint()
+		return
 	if in_city:
 		location.text = "VERSUNKENE STADT   ·   %d / 6   ·   %s" % [checkpoint+1,City.NAMES[checkpoint]]
 		if checkpoint==5: location.text += "   %.1f s" % city.elapsed
@@ -913,7 +963,9 @@ func _show_menu(finished: bool = false) -> void:
 	panel.add_child(panel_body)
 	var title := Label.new()
 	title.text = "Funkelstadt gerettet!" if finished else ("Abenteuer beendet" if lives == 0 else "MeiAnymen")
-	if finished and in_city:
+	if finished and in_temple:
+		title.text = "Die Zeit läuft wieder!"
+	elif finished and in_city:
 		title.text = "Alle gerettet!"
 	elif finished and in_gardens:
 		title.text = "Die Gärten blühen!"
@@ -925,7 +977,7 @@ func _show_menu(finished: bool = false) -> void:
 	title.add_theme_font_size_override("font_size", 34)
 	panel_body.add_child(title)
 	var summary := Label.new()
-	summary.text = "Etappen  %d / 33     ·     Rekord  %d / 33     ·     Geheimnisse  %d / 3" % [_score(), best, (secrets & 1) + ((secrets >> 1) & 1) + (secrets >> 2)]
+	summary.text = "Etappen  %d / 38     ·     Rekord  %d / 38     ·     Geheimnisse  %d / 3" % [_score(), best, (secrets & 1) + ((secrets >> 1) & 1) + (secrets >> 2)]
 	var gold := 24.0 if in_city else (Skyway.GOLD if in_sky else EscapeRun.GOLD)
 	var silver := 30.0 if in_city else (Skyway.SILVER if in_sky else EscapeRun.SILVER)
 	if finished and (in_escape or in_sky or in_city):
@@ -960,7 +1012,10 @@ func _show_menu(finished: bool = false) -> void:
 	if finished and in_sky:
 		_menu_button("Zu den schwebenden Gärten", _enter_gardens)
 	if finished and in_city:
+		_menu_button("Zum Tempel der Zeit", _enter_temple)
 		_menu_button("Flutwelle wiederholen", _replay_flood)
+	elif finished and in_temple:
+		_menu_button("Tempel erneut spielen", _start_world.bind(8))
 	elif finished and in_gardens:
 		_menu_button("Zur versunkenen Stadt", _enter_city)
 	elif finished and in_factory:
@@ -1000,6 +1055,7 @@ func _close_menu() -> void:
 
 func _retry() -> void:
 	_restore_checkpoint()
+	if in_temple: _save_game()
 	_close_menu()
 
 
@@ -1011,7 +1067,9 @@ func _draw() -> void:
 	if atlas.visible:
 		atlas.draw(self)
 		return
-	if in_city:
+	if in_temple:
+		temple.draw(self)
+	elif in_city:
 		city.draw(self)
 	elif in_gardens:
 		gardens.draw(self)
@@ -1066,7 +1124,9 @@ func _draw() -> void:
 		_draw_power(POWER_KEYS[4],Power.SHADOW,Factory.SHADE)
 	if in_factory and factory.aero:
 		_draw_power(POWER_KEYS[5],Power.AERO,Factory.AIR)
-	if in_city and city.aqua:
+	if in_temple and temple.unlocked:
+		_draw_power(POWER_KEYS[7],Power.CHRONOS,Temple.TIME)
+	if city.aqua:
 		_draw_power(POWER_KEYS[6],Power.AQUA,City.BLUE)
 	for i in maxi(3, lives):
 		_heart(Vector2(1115 - i*44, 53), Color("#ff667b") if i < lives else Art.SLATE)
@@ -1099,6 +1159,11 @@ func _draw_power(center: Vector2, power: Power, color: Color, clue: bool = false
 			var ray := Vector2.from_angle(i*TAU/6)
 			draw_line(hub, hub+ray*20, ink, 4)
 			draw_circle(hub+ray*16, 3.5, ink)
+	elif power == Power.CHRONOS:
+		var dial := center-Vector2(0,11)
+		draw_arc(dial,19,0,TAU,32,ink,4)
+		draw_line(dial,dial+Vector2(0,-14),ink,4)
+		draw_line(dial,dial+Vector2(10,4),ink,4)
 	elif power == Power.AQUA:
 		draw_circle(center-Vector2(0,6),13,ink)
 		Art._poly(self,[center+Vector2(-12,-11),center+Vector2(0,-32),center+Vector2(12,-11)],ink)
@@ -1116,5 +1181,5 @@ func _draw_power(center: Vector2, power: Power, color: Color, clue: bool = false
 		for side in [-1,1]:
 			draw_line(center + Vector2(side*16,-21), center + Vector2(side*16,1), ink, 9)
 		draw_line(center + Vector2(-25,-10), center + Vector2(25,-10), ink, 6)
-	var label: String = ["", "Faden", "Titan", "Frost", "Volt", "Schatten", "Aero", "Aqua"][power]
+	var label: String = ["", "Faden", "Titan", "Frost", "Volt", "Schatten", "Aero", "Aqua", "Chronos"][power]
 	draw_string(ThemeDB.fallback_font, center + Vector2(-42,29), label, HORIZONTAL_ALIGNMENT_CENTER, 84, 18, ink)
