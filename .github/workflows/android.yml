@@ -68,7 +68,7 @@ jobs:
           godot --headless --editor --import --quit
           XDG_DATA_HOME="$(mktemp -d)" godot --headless --script res://tools/smoke_test.gd
       - name: Build unsigned Android APK for validation
-        if: ${{ !(inputs.publish == true || (github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Release MeiAnymen 0.9.2 (#'))) }}
+        if: ${{ !(inputs.publish == true || (github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Release MeiAnymen 0.9.3 (#'))) }}
         run: |
           set -euo pipefail
           mkdir -p dist
@@ -77,13 +77,13 @@ jobs:
           test -s dist/MeiAnymen-unsigned.apk
           python3 tools/check_size.py dist/MeiAnymen-unsigned.apk
       - uses: actions/upload-artifact@v4
-        if: ${{ !(inputs.publish == true || (github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Release MeiAnymen 0.9.2 (#'))) }}
+        if: ${{ !(inputs.publish == true || (github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Release MeiAnymen 0.9.3 (#'))) }}
         with:
           name: MeiAnymen-unsigned
           path: dist/MeiAnymen-unsigned.apk
           if-no-files-found: error
       - name: Build and verify signed APK
-        if: (inputs.publish == true || (github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Release MeiAnymen 0.9.2 (#'))) && github.ref == 'refs/heads/main'
+        if: (inputs.publish == true || (github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Release MeiAnymen 0.9.3 (#'))) && github.ref == 'refs/heads/main'
         env:
           MEIANYMEN_SIGNING: ${{ secrets.MEIANYMEN_SIGNING }}
         run: |
@@ -106,14 +106,14 @@ jobs:
           bash tools/verify_apk.sh dist/MeiAnymen.apk
           python3 tools/check_size.py dist/MeiAnymen.apk
       - uses: actions/upload-artifact@v4
-        if: (inputs.publish == true || (github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Release MeiAnymen 0.9.2 (#'))) && github.ref == 'refs/heads/main'
+        if: (inputs.publish == true || (github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Release MeiAnymen 0.9.3 (#'))) && github.ref == 'refs/heads/main'
         with:
           name: MeiAnymen-signed
           path: dist/MeiAnymen.apk
           if-no-files-found: error
 
   publish:
-    if: (inputs.publish == true || (github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Release MeiAnymen 0.9.2 (#'))) && github.ref == 'refs/heads/main'
+    if: (inputs.publish == true || (github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Release MeiAnymen 0.9.3 (#'))) && github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     permissions:

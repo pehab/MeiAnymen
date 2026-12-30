@@ -77,4 +77,8 @@ Dein bestes Ergebnis bleibt auf der Weltkarte stehen. Tippe auf die Station und 
 
 Auf den Stegen der Maschinenhalle und des Kraftwerks sind drei Wachen unterwegs. Warte vor der ersten Bodenmarkierung, bis sich die Wache abwendet und der Pfeil erscheint. Der Ring zeigt die verbleibende Zeit. Laufe bis hinter die zweite Markierung. Wenn das Stoppsymbol schon wieder zu sehen ist, warte auf die nächste Gelegenheit.
 
-Wer im Lichtkegel steht, geht zurück in Deckung. Lass den Pfeil kurz los und versuche es noch einmal. Die Wachen lassen sich nicht angreifen. Die gewählte Kraft, gelöste Rätsel, Herzen und die Chance auf drei Sterne bleiben erhalten.
+Die Wachen lassen sich nicht angreifen.
+
+## 0.9.3 · Ein Herz pro Entdeckung
+
+Wer im Lichtkegel steht, verliert ein Herz und geht zurück in Deckung. Lass den Pfeil los und warte auf die nächste Gelegenheit. Gelöste Rätsel und die gewählte Kraft bleiben dabei erhalten. Für diesen Durchlauf ist noch ein Stern möglich. Sind alle Herzen weg, beginnt die aktuelle Welt von vorn.

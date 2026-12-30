@@ -32,9 +32,7 @@ func step(g, dt: float, previous: float) -> void:
 	g.player.x = right+15 if previous>right else left-75
 	g.release_direction = true
 	g.moving = false
-	g.touches.clear()
-	g.mouse_direction = 0
-	if alert<=0: g.sound.play_event("wrong")
+	g._lose_life(false)
 	alert = 0.75
 
 
@@ -44,8 +42,8 @@ func closing(x: float) -> bool:
 
 func hint(x: float) -> String:
 	if x<left-155 or x>right: return ""
-	if alert>0 and watching(): return "Entdeckt! Bleib kurz vor der Linie stehen."
-	if watching(): return "Warte, bis die Wache sich umdreht."
+	if alert>0 and watching(): return "Entdeckt! Ein Herz weg. Warte vor der Linie."
+	if watching(): return "Im Licht verlierst du ein Herz. Warte kurz!"
 	if x>=left: return "Weiter! Lauf bis hinter die zweite Linie."
 	if closing(x): return "Gleich schaut die Wache wieder her. Warte kurz."
 	return "Jetzt vorbei! Lauf bis hinter die zweite Linie."

@@ -733,7 +733,7 @@ func _fall() -> void:
 	_lose_life()
 
 
-func _lose_life() -> void:
+func _lose_life(return_to_checkpoint: bool = true) -> void:
 	lost_heart = true
 	lives -= 1
 	touches.clear()
@@ -742,7 +742,7 @@ func _lose_life() -> void:
 	_save_game()
 	if lives == 0:
 		_show_menu()
-	elif not falling:
+	elif return_to_checkpoint and not falling:
 		_respawn()
 
 
@@ -1007,7 +1007,7 @@ func _refresh_hud() -> void:
 		caption.text = escape_run.hint(player.x)
 		return
 	if release_direction:
-		caption.text = "Entdeckt! Lass die Richtungstaste kurz los."
+		caption.text = "Entdeckt! Ein Herz weg. Lass die Taste los."
 		return
 	if has_thread and active_power == Power.NONE:
 		caption.text = "Tippe unten auf eine Kraft, um sie zu aktivieren."

@@ -195,11 +195,11 @@ func _run() -> void:
 	_expect(saved.get_value("werkhof", "done", false), "Chapter completion is saved")
 
 	var updates: Node = game.updates
-	updates._accept_release({"tag_name": "v0.9.2"})
+	updates._accept_release({"tag_name": "v0.9.3"})
 	_expect(updates.state == "idle", "Current release is not offered")
 	updates._accept_release({"tag_name": "v0.10.0-nightly"})
 	_expect(updates.state == "idle", "Non-release tags are rejected")
-	updates._accept_release({"tag_name": "v0.9.3", "assets": [{"name": "MeiAnymen.apk", "size": 123}]})
+	updates._accept_release({"tag_name": "v0.9.4", "assets": [{"name": "MeiAnymen.apk", "size": 123}]})
 	_expect(updates.state == "available", "A newer release with the APK is offered")
 	game._enter_escape()
 	game.lives = 5
@@ -439,6 +439,7 @@ func _run() -> void:
 	game._restart()
 	_expect(not game.in_sky and game.sky_best > 0,"New adventure keeps sky record")
 	_expect(not game.in_factory and not game.factory.aero and game.best == 22,"New runs reset abilities")
+	await _guard_damage_test(game)
 	game.sound.stop()
 	await create_timer(0.35).timeout
 	print("Adventure test failures: ", failures)
@@ -832,20 +833,49 @@ func _pass_guard(game: Node, guard) -> void:
 	game._step(1,1)
 	_expect(guard.time==0,"Pause freezes patrol")
 	game._close_menu()
-	game.touches[7] = 1
-	for frame in 20: game._step(1.0/60,1)
-	_expect(game.release_direction and game.touches.is_empty() and game.player.x<guard.left,"Spotted and returned to cover")
 	await process_frame
 	await process_frame
-	for frame in 260: game._step(1.0/60,1)
-	_expect(game.player.x<guard.left,"Holding right cannot bypass the guard")
-	game._step(1.0/60,0)
-	guard.time = guard.period-0.4
-	for frame in 32: game._step(1.0/60,1)
-	_expect(game.release_direction and game.player.x<guard.left,"Guard notices a late crossing")
 	for frame in 240:
 		game._step(1.0/60,0)
 		if not guard.watching(): break
 	_walk_to(game,guard.right+5)
 	_expect(game.player.x>guard.right and game.checkpoint==checkpoint,"Cross safely when the patrol turns")
-	_expect(game.lives==hearts and game.lost_heart==damage and game.active_power==power,"Detection preserves lives, rating and power")
+	_expect(game.lives==hearts and game.lost_heart==damage and game.active_power==power,"Safe crossing preserves lives, rating and power")
+
+
+func _guard_damage_test(game: Node) -> void:
+	for guard in [game.hall_watch,game.plant_watch,game.gate_watch]:
+		var world := 1 if guard==game.hall_watch else 2
+		game._start_world(world)
+		if world==1:
+			game.hall.boxes[0] = true
+		elif guard==game.plant_watch:
+			game._advance(2)
+			game._respawn()
+			game.plant.lights[0] = game.plant.GOALS[0]
+		else:
+			game._advance(3)
+			game._respawn()
+			game.plant.gate = true
+		game.player.x = guard.left-65
+		guard.time = 0
+		game.touches[7] = 1
+		for frame in 20: game._step(1.0/60,1)
+		_expect(game.release_direction and game.touches.is_empty() and game.player.x<guard.left,"Spotted and returned to cover")
+		await process_frame
+		await process_frame
+		for frame in 260: game._step(1.0/60,1)
+		_expect(game.player.x<guard.left,"Holding right cannot bypass the guard")
+		game._step(1.0/60,0)
+		guard.time = guard.period-0.4
+		for frame in 32: game._step(1.0/60,1)
+		_expect(game.release_direction and game.player.x<guard.left,"Guard notices a late crossing")
+		_expect(game.lives==1 and game.lost_heart and game._rating()==1,"Two sightings cost exactly two hearts")
+		var saved := ConfigFile.new()
+		saved.load(game.SAVE_PATH)
+		_expect(saved.get_value("run","lives")==1 and saved.get_value("ratings","lost"),"Guard damage persists")
+		game._step(1.0/60,0)
+		for frame in 25: game._step(1.0/60,1)
+		_expect(game.lives==0 and game.paused,"Third sighting ends the run")
+		game._start_world(game._world())
+		_expect(game._world()==world and game.checkpoint==0 and game.lives==3 and not game.lost_heart,"Restart the same world with three hearts")
