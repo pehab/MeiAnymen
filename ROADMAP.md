@@ -40,6 +40,10 @@ Fünf Etappen führen vom Zeitlift über die Brücke der Erinnerung, die drei Pe
 
 Ein Stern für den Abschluss, zwei für den Abschluss ohne Lebensverlust, drei bei zusätzlichem Geheimnisfund. Die Weltkarte zeigt den Bestwert je anwählbarer Welt (27 Sterne insgesamt). Drei Herzverstecke und sechs Sternensiegel belohnen Erkundung. Die Flutwelle allein bleibt ein Zeittraining.
 
+## 0.9.2 · Auf leisen Sohlen
+
+Eine Wache patrouilliert in der Maschinenhalle, zwei weitere im Kraftwerk. Die Kinder beobachten die Blickrichtung und wählen den richtigen Moment zum Vorbeilaufen. Bei Entdeckung geht es ohne Kampf und ohne Herzverlust zurück in Deckung.
+
 ## 1.0.0 · Die Festung des Kraftdiebs
 
 Anymen verliert alle acht Kräfte und holt sie sich in acht Prüfungen zurück. Die Reihenfolge ist teilweise frei. Geheimgänge und Extraleben belohnen Erkundung. Ein mehrstufiger Endgegner verlangt alle Fähigkeiten, anschließend folgt das letzte große Speedlevel.

@@ -72,3 +72,9 @@ Jede der neun Stationen auf der Weltkarte bringt bis zu drei Sterne. Ein Stern g
 Im Werkhof, in der Halle und in der Fabrik zählen die versteckten Herzen. In den anderen Welten gibt es je ein Sternensiegel. Geh nah heran, wähle die angezeigte Kraft und drücke die Aktionstaste. Die Siegel geben keine zusätzlichen Herzen.
 
 Dein bestes Ergebnis bleibt auf der Weltkarte stehen. Tippe auf die Station und bestätige mit der Aktionstaste, um dich zu verbessern. Die Flutwelle allein zählt nur für die Zeit. Für Stadtsterne spielst du die ganze Stadt. Beim Update zählen bisher abgeschlossene Welten mit einem Stern. Für den laufenden alten Versuch ist kein früherer Herzverlust dokumentiert, daher sind weitere Sterne ab dem nächsten Weltstart möglich.
+
+## 0.9.2 · Auf leisen Sohlen
+
+Auf den Stegen der Maschinenhalle und des Kraftwerks sind drei Wachen unterwegs. Warte vor der ersten Bodenmarkierung, bis sich die Wache abwendet und der Pfeil erscheint. Der Ring zeigt die verbleibende Zeit. Laufe bis hinter die zweite Markierung. Wenn das Stoppsymbol schon wieder zu sehen ist, warte auf die nächste Gelegenheit.
+
+Wer im Lichtkegel steht, geht zurück in Deckung. Lass den Pfeil kurz los und versuche es noch einmal. Die Wachen lassen sich nicht angreifen. Die gewählte Kraft, gelöste Rätsel, Herzen und die Chance auf drei Sterne bleiben erhalten.
