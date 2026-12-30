@@ -51,7 +51,11 @@ func step(g, dt: float, direction: float) -> void:
 	elif lights[1] != GOALS[1]:
 		limit = 5630
 	var x := clampf(g.player.x + direction * g.SPEED * dt, STOPS[g.checkpoint], limit)
+	var previous_x: float = g.player.x
 	g.player.x = x
+	g.plant_watch.step(g,dt,previous_x)
+	g.gate_watch.step(g,dt,previous_x)
+	x = g.player.x
 	if not frost and x >= 395:
 		frost = true
 		g._pulse(Vector2(420, 470))

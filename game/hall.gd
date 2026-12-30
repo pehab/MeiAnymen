@@ -85,7 +85,9 @@ func step(g, dt: float, direction: float) -> void:
 		x = minf(x, 2050)
 	elif boxes.has(false):
 		x = minf(x, 3990)
+	var previous_x: float = g.player.x
 	g.player.x = clampf(x, 48.0 if g.checkpoint == 0 else STOPS[g.checkpoint], 4900)
+	g.hall_watch.step(g,dt,previous_x)
 	x = g.player.x
 	riding = x > 2420 and x < 3020 and absf(x - ferry()) <= 94
 	if x > 2420 and x < 3020 and not riding:

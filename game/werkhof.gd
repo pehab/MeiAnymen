@@ -80,6 +80,11 @@ const Temple = preload("res://game/temple.gd")
 var temple := Temple.new()
 var in_temple := false
 const City = preload("res://game/city.gd")
+const Patrol = preload("res://game/patrol.gd")
+var release_direction := false
+var hall_watch := Patrol.new(910,1110,4.0,Color("#5083ca"))
+var plant_watch := Patrol.new(2710,2920,3.3,Color("#398f94"))
+var gate_watch := Patrol.new(4530,4670,2.7,Color("#9a68ad"))
 const Atlas = preload("res://game/atlas.gd")
 var city := City.new()
 var atlas := Atlas.new()
@@ -471,6 +476,9 @@ func _step(delta: float, direction: float) -> void:
 		_refresh_hud()
 		queue_redraw()
 		return
+	if release_direction:
+		release_direction = direction!=0
+		direction = 0
 	wrong_power = maxf(0, wrong_power - delta)
 	moving = false
 	if recovery > 0:
@@ -739,6 +747,7 @@ func _lose_life() -> void:
 
 
 func _respawn() -> void:
+	release_direction = false
 	if falling or (in_hall and not in_plant and player.x > 4350):
 		recovery = 0.65
 	if in_temple:
@@ -997,14 +1006,23 @@ func _refresh_hud() -> void:
 			action.modulate = Color("#c11c17")
 		caption.text = escape_run.hint(player.x)
 		return
+	if release_direction:
+		caption.text = "Entdeckt! Lass die Richtungstaste kurz los."
+		return
 	if has_thread and active_power == Power.NONE:
 		caption.text = "Tippe unten auf eine Kraft, um sie zu aktivieren."
 		return
 	if in_plant:
 		caption.text = plant.hint(player.x)
+		if plant.lights[0]==plant.GOALS[0] and not plant_watch.hint(player.x).is_empty():
+			caption.text = plant_watch.hint(player.x)
+		if plant.gate and not gate_watch.hint(player.x).is_empty():
+			caption.text = gate_watch.hint(player.x)
 		return
 	if in_hall:
 		caption.text = "Hier klappt das nicht. Welche Kraft passt?" if wrong_power > 0 else hall.hint(player.x)
+		if hall.boxes[0] and not hall_watch.hint(player.x).is_empty():
+			caption.text = hall_watch.hint(player.x)
 		return
 	var step_index := 0
 	if met_hero:
@@ -1171,9 +1189,12 @@ func _draw() -> void:
 	elif in_plant:
 		draw_set_transform(Vector2(-camera_x, 0))
 		plant.draw(self)
+		plant_watch.draw(self)
+		gate_watch.draw(self)
 	elif in_hall:
 		draw_set_transform(Vector2(-camera_x, 0))
 		hall.draw(self)
+		hall_watch.draw(self)
 	else:
 		Art.backdrop(self, camera_x)
 		draw_set_transform(Vector2(-camera_x, 0))

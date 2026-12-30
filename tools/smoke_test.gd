@@ -64,6 +64,7 @@ func _run() -> void:
 	_expect(game.active_power == game.Power.TITAN and not game.hall.boxes[0], "Selection persists without solving the box")
 	_walk_to(game, 615)
 	game._use_power()
+	await _pass_guard(game,game.hall_watch)
 	_walk_to(game, 1280)
 	game._use_power()
 	_expect(game.hall.mistake == 0 and game.lives == 3 and game.marked == -1, "Titan cannot operate switches")
@@ -133,6 +134,7 @@ func _run() -> void:
 	game._use_power()
 	_walk_to(game, 2542)
 	game._use_power()
+	await _pass_guard(game,game.plant_watch)
 	_walk_to(game, 3590)
 	game._select_power(game.Power.FROST)
 	game._use_power()
@@ -158,6 +160,7 @@ func _run() -> void:
 	await process_frame
 	game._select_power(game.Power.VOLT)
 	game._use_power()
+	await _pass_guard(game,game.gate_watch)
 	_walk_to(game, 4850)
 	_expect(game.checkpoint == 4 and game.plant.gate, "All four powers required")
 	for i in [1,2,3]:
@@ -192,11 +195,11 @@ func _run() -> void:
 	_expect(saved.get_value("werkhof", "done", false), "Chapter completion is saved")
 
 	var updates: Node = game.updates
-	updates._accept_release({"tag_name": "v0.9.1"})
+	updates._accept_release({"tag_name": "v0.9.2"})
 	_expect(updates.state == "idle", "Current release is not offered")
 	updates._accept_release({"tag_name": "v0.10.0-nightly"})
 	_expect(updates.state == "idle", "Non-release tags are rejected")
-	updates._accept_release({"tag_name": "v0.9.2", "assets": [{"name": "MeiAnymen.apk", "size": 123}]})
+	updates._accept_release({"tag_name": "v0.9.3", "assets": [{"name": "MeiAnymen.apk", "size": 123}]})
 	_expect(updates.state == "available", "A newer release with the APK is offered")
 	game._enter_escape()
 	game.lives = 5
@@ -816,3 +819,33 @@ func _seal(game: Node, x: int, power: int) -> void:
 	var lives: int = game.lives
 	_garden_action(game,x,power)
 	_expect((game.secrets & game.SECRET_BITS[game._world()])!=0 and not game._seal_visible() and game.lives==lives,"Seal in world %d" % game._world())
+
+
+func _pass_guard(game: Node, guard) -> void:
+	var hearts: int = game.lives
+	var damage: bool = game.lost_heart
+	var checkpoint: int = game.checkpoint
+	var power: int = game.active_power
+	_walk_to(game,guard.left-65)
+	guard.time = 0
+	game._show_menu()
+	game._step(1,1)
+	_expect(guard.time==0,"Pause freezes patrol")
+	game._close_menu()
+	game.touches[7] = 1
+	for frame in 20: game._step(1.0/60,1)
+	_expect(game.release_direction and game.touches.is_empty() and game.player.x<guard.left,"Spotted and returned to cover")
+	await process_frame
+	await process_frame
+	for frame in 260: game._step(1.0/60,1)
+	_expect(game.player.x<guard.left,"Holding right cannot bypass the guard")
+	game._step(1.0/60,0)
+	guard.time = guard.period-0.4
+	for frame in 32: game._step(1.0/60,1)
+	_expect(game.release_direction and game.player.x<guard.left,"Guard notices a late crossing")
+	for frame in 240:
+		game._step(1.0/60,0)
+		if not guard.watching(): break
+	_walk_to(game,guard.right+5)
+	_expect(game.player.x>guard.right and game.checkpoint==checkpoint,"Cross safely when the patrol turns")
+	_expect(game.lives==hearts and game.lost_heart==damage and game.active_power==power,"Detection preserves lives, rating and power")
